@@ -1,0 +1,62 @@
+/* Owner session + independent database policies. No provider secrets in this file. */
+(() => {
+ 'use strict';
+ const root=document.getElementById('videos-admin');
+ const providers=['vdesk','ok','cdnplus'], names={vdesk:'Vdesk · Primary',ok:'OK.ru · Backup',cdnplus:'CDNplus · Backup'};
+ let generation=0;
+ const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;};
+ function embed(provider,value){
+  try{const u=new URL(value.trim());if(u.protocol!=='https:'||u.username||u.password||u.port||u.search||u.hash)return null;
+   if(provider==='ok'){const id=/^\/video(?:embed)?\/([1-9][0-9]{0,24})\/?$/.exec(u.pathname)?.[1];return u.hostname==='ok.ru'&&id?`https://ok.ru/videoembed/${id}`:null;}
+   const host=provider==='vdesk'?'vdesk.live':'cdnplus.org',id=/^\/(?:embed-)?([a-zA-Z0-9]{6,32})(?:\.html)?\/?$/.exec(u.pathname)?.[1];return u.hostname===host&&id?`https://${host}/embed-${id}.html`:null;
+  }catch{return null;}
+ }
+ function clear(){generation++;root.replaceChildren();}
+ async function load(client){
+  const version=++generation;root.replaceChildren(el('h2','Lesson videos'),el('p','Loading lessons…'));
+  const [slots,records]=await Promise.all([client.from('lesson_video_slots').select('*').order('task_id').order('video_index').limit(1000),client.from('lesson_videos').select('*').order('task_id').order('video_index').limit(1000)]);
+  if(version!==generation)return;
+  root.replaceChildren(el('h2','Lesson videos'));
+  const feedback=el('p','','muted');feedback.setAttribute('role','status');root.append(feedback);
+  if(slots.error||records.error){feedback.textContent='Could not load lesson videos.';const retry=el('button','Retry','secondary');retry.onclick=()=>void load(client);root.append(retry);return;}
+  root.append(el('p','Choose a lesson, paste the three host video links, preview each one, then mark working sources Ready. Save a draft until the links are checked.','muted'));
+  root.append(el('p',`${records.data.filter(x=>x.published).length} published · ${records.data.filter(x=>!x.published).length} drafts · ${slots.data.length} lesson slots`,'small muted'));
+  const searchLabel=el('label','Find a lesson'),search=el('input');search.type='search';search.placeholder='Task or lesson title';searchLabel.append(search);root.append(searchLabel);
+  const pickerLabel=el('label','Lesson'),picker=el('select');pickerLabel.append(picker);root.append(pickerLabel);
+  const editor=el('div');root.append(editor);
+  function options(){
+   const current=picker.value;picker.replaceChildren();
+   slots.data.filter(s=>`${s.task_id} ${s.title}`.toLowerCase().includes(search.value.toLowerCase())).forEach(s=>{const option=el('option',`${s.task_id} · ${s.video_index+1}. ${s.title}`);option.value=`${s.task_id}:${s.video_index}`;picker.append(option);});
+   if([...picker.options].some(o=>o.value===current))picker.value=current;render();
+  }
+  function render(){
+   editor.replaceChildren();const slot=slots.data.find(s=>`${s.task_id}:${s.video_index}`===picker.value);if(!slot){editor.append(el('p','No matching lessons.'));return;}
+   const row=records.data.find(r=>r.task_id===slot.task_id&&r.video_index===slot.video_index);
+   const form=el('form',null,'code-form'),titleLabel=el('label','Player title'),title=el('input');title.value=row?.title??slot.title;title.required=true;title.maxLength=200;titleLabel.append(title);form.append(titleLabel);
+   const preview=el('div',null,'video-preview'),fields=[];
+   providers.forEach(provider=>{
+    const source=row?.sources.find(s=>s.provider===provider),group=el('fieldset'),legend=el('legend',names[provider]);group.append(legend);
+    const label=el('label','Video link or embed URL'),input=el('input');input.type='url';input.value=source?.url??'';input.maxLength=200;label.append(input);group.append(label);
+    const statusLabel=el('label','Availability'),status=el('select');['pending','ready','disabled'].forEach(value=>{const option=el('option',value==='ready'?'Ready — playback checked':value==='pending'?'Pending check':'Disabled');option.value=value;status.append(option);});status.value=source?.status??'pending';statusLabel.append(status);group.append(statusLabel);
+    input.oninput=()=>{status.value='pending';};
+    const test=el('button','Preview source','secondary');test.type='button';test.onclick=()=>{const url=embed(provider,input.value);if(!url){feedback.textContent=`Enter a valid ${names[provider]} link.`;return;}preview.replaceChildren();const frame=el('iframe');frame.src=url;frame.title=`Preview ${slot.title} on ${provider}`;frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');frame.setAttribute('allow','autoplay; fullscreen; picture-in-picture; encrypted-media');frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';preview.append(frame);feedback.textContent='Check that the intended video plays, then mark that source Ready.';};group.append(test);form.append(group);fields.push({provider,input,status});
+   });
+   const publishLabel=el('label',null,'check'),publish=el('input');publish.type='checkbox';publish.checked=row?.published??false;publishLabel.append(publish,document.createTextNode('Publish on the lesson page'));form.append(publishLabel);
+   form.append(el('p','Publishing requires three valid links and at least one Ready source. Disabled or pending sources are hidden from students.','small muted'));
+   const save=el('button','Save lesson videos','primary');save.type='submit';form.append(save);
+   form.onsubmit=async e=>{
+    e.preventDefault();if(save.disabled)return;
+    const sources=fields.map(({provider,input,status})=>({provider,url:input.value.trim()?embed(provider,input.value):'',status:status.value}));
+    if(sources.some(s=>s.url===null||(!s.url&&s.status==='ready'))||(publish.checked&&(sources.some(s=>!s.url)||!sources.some(s=>s.status==='ready')))){feedback.textContent='Check the links and availability. Published lessons need all three links and at least one Ready source.';return;}
+    save.disabled=true;feedback.textContent='Saving…';
+    try{const result=await client.rpc('save_lesson_video',{p_task_id:slot.task_id,p_video_index:slot.video_index,p_title:title.value,p_sources:sources,p_published:publish.checked,p_revision:row?.revision??0});if(version!==generation)return;if(result.error)throw result.error;
+     const saved=result.data;const at=records.data.findIndex(r=>r.task_id===slot.task_id&&r.video_index===slot.video_index);if(at<0)records.data.push(saved);else records.data[at]=saved;render();feedback.textContent=publish.checked?'Published. Students with resource access can play this lesson.':'Draft saved. Students cannot see it.';
+    }catch(error){if(version===generation)feedback.textContent=error.code==='40001'||error.code==='23505'?'This lesson changed in another session. Refresh lesson videos before saving.':'Could not save lesson videos. Check your session and source links.';}finally{save.disabled=false;}
+   };
+   const original=el('a','Original lesson link ↗');original.href=slot.source_url;original.target='_blank';original.rel='noopener noreferrer';editor.append(original,form,preview);
+  }
+  search.oninput=options;picker.onchange=render;options();
+  const refresh=el('button','Refresh lesson videos','secondary');refresh.onclick=()=>void load(client);root.append(refresh);
+ }
+ window.VideoAdmin={load,clear};
+})();

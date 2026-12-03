@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://wvsioeancfilifblvnmi.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src https://wvsioeancfilifblvnmi.supabase.co; frame-src https://vdesk.live https://ok.ru https://cdnplus.org; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests">
   <meta name="theme-color" content="#101a18">
   <title>step1tasks Admin Dashboard</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -14,6 +14,7 @@
   <script src="./public-config.js" defer></script>
   <script src="./bookshop.js" defer></script>
   <script src="./telegram.js" defer></script>
+  <script src="./videos.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -42,7 +43,7 @@
       <section class="card detail"><p class="eyebrow">At a glance</p><h2>Account activity</h2><p class="small muted">Account counts for the periods shown.</p><div id="accounts-chart"></div></section>
       <div class="details-grid">
         <section class="card detail"><p class="eyebrow">Study usage</p><h2>Saved account activity</h2><dl class="usage"><div><dt>Account progress records</dt><dd id="study-states">—</dd></div><div><dt>Saved account settings</dt><dd id="study-settings">—</dd></div></dl><p id="login-limit" class="small muted"></p></section>
-        <section class="card detail"><p class="eyebrow">Traffic & hosting</p><h2>Website activity</h2><p id="visits" class="muted"></p><p id="hosting" class="small muted"></p><p id="vercel" class="small muted"></p><div class="links"><a href="#bookshop-admin">Bookshelf &amp; order inbox →</a><a href="https://github.com/ahmadatyat/usmle-study-site/graphs/traffic" target="_blank" rel="noopener noreferrer">GitHub traffic report ↗</a><a href="https://ahmadatyat.github.io/usmle-study-site/" target="_blank" rel="noopener noreferrer">Open study website ↗</a></div></section>
+        <section class="card detail"><p class="eyebrow">Traffic & hosting</p><h2>Website activity</h2><p id="visits" class="muted"></p><p id="hosting" class="small muted"></p><p id="vercel" class="small muted"></p><div class="links"><a href="#bookshop-admin">Bookshelf &amp; order inbox →</a><a href="#videos-admin">Lesson videos →</a><a href="https://github.com/ahmadatyat/usmle-study-site/graphs/traffic" target="_blank" rel="noopener noreferrer">GitHub traffic report ↗</a><a href="https://ahmadatyat.github.io/usmle-study-site/" target="_blank" rel="noopener noreferrer">Open study website ↗</a></div></section>
       </div>
       <section id="telegram-admin" class="card detail" aria-labelledby="telegram-admin-title">
         <div class="directory-heading"><h2 id="telegram-admin-title">Announcements</h2><a href="../telegram/help/" aria-label="Telegram help">?</a></div>
@@ -60,6 +61,7 @@
         <ul id="telegram-campaigns" class="small muted"></ul>
       </section>
       <section id="bookshop-admin" class="card detail" aria-label="Bookshelf management"></section>
+      <section id="videos-admin" class="card detail" aria-label="Lesson video management"></section>
       <section class="card detail" aria-labelledby="codes-heading">
         <p class="eyebrow">Owner access controls</p><h2 id="codes-heading">Create an access code</h2>
         <p class="muted">Choose a product and how long access lasts. Step 1 and Step 2 CK codes grant access separately. Only your verified owner account can manage codes.</p>

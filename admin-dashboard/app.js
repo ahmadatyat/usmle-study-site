@@ -10,6 +10,7 @@
     overview.hidden = true;
     window.BookshopAdmin?.clear();
     window.TelegramAdmin?.clear();
+    window.VideoAdmin?.clear();
     accessData = null;
     byId('grants').replaceChildren();
     byId('grant-search').value = '';
@@ -220,6 +221,7 @@
       byId('vercel-status').textContent = 'Loading deployment reports…';
       void window.BookshopAdmin?.load(client);
       void window.TelegramAdmin?.load(client);
+      void window.VideoAdmin?.load(client);
       const current = () => version === requestVersion;
       const denied = error => {
         const status = error?.context?.status;
