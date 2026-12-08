@@ -191,7 +191,7 @@
     tx: 0, ty: 0, px: 0, py: 0
   };
   var HERO_D = { rx: [36, 11], ry: [-26, -8], rz: [-15, -5], tx: [0, 6], ty: [0, -10], s: [1, 1.1] };
-  var HERO_M = { rx: [40, 18], ry: [-16, -6], rz: [-21, -9], tx: [4, -2], ty: [0, -6], s: [1, 1.08] };
+  var HERO_M = { rx: [40, 18], ry: [-16, -6], rz: [-19, -8], tx: [13, 4], ty: [0, -5], s: [1, 1.06] };
 
   on(fineMQ, function () {});
   function on(mq, fn) { if (mq.addEventListener) mq.addEventListener('change', fn); }
@@ -647,22 +647,25 @@
     var a = range.act; if (!a || !onScreen(a) || reduce) return;
     var p = pinnedP(a);
     var g = parseFloat(getComputedStyle(range.rail).paddingLeft) || 0;
-    var over = range.rail.scrollWidth - vw;
-    var Tr = over > 0 ? -(over * 1.03) * p : 0;
-    var w2 = range.row2.scrollWidth;
-    var Ls = vw - w2 - g, Le = g;
-    if (Ls > Le - 60) { Ls = g + 60; Le = g; }
-    var L2 = lerp(Ls, Le, p);
-    var X2 = L2 - (g + Tr);
+    // Travel comes from row one's own box: a transform on row two must never
+    // feed back into the rail's scrollWidth, which the engine reads each frame.
+    var w1 = range.row1.offsetWidth, w2 = range.row2.offsetWidth;
+    var ex = 1 + (parseFloat(range.rail.getAttribute('data-sc-pan')) || 0);
+    var T = Math.max(0, w1 + 2 * g - vw) * ex;
+    var T2 = Math.max(0, w2 + 2 * g - vw) * ex;
+    var Tr = -T * p;
+    // the sciences run beneath at their own, slower pace and land with row one
+    var X2 = clamp((T - T2) * p, 0, Math.max(0, w1 - w2));
+    var L2 = g + Tr + X2;
     range.row2.style.transform = 'translate3d(' + X2.toFixed(1) + 'px,0,0)';
-    // cards settle as they arrive, from whichever edge they enter
+    // cards settle as they arrive from the right edge
     range.cards1.forEach(function (c) {
-      var x = c.offsetLeft + g + Tr;
+      var x = c.offsetLeft - range.row1.offsetLeft + g + Tr;
       c.style.setProperty('--settle', (0.55 + 0.45 * smooth((vw - x) / (vw * 0.28))).toFixed(3));
     });
     range.cards2.forEach(function (c) {
-      var x = c.offsetLeft + L2 + c.offsetWidth;
-      c.style.setProperty('--settle', (0.55 + 0.45 * smooth(x / (vw * 0.28))).toFixed(3));
+      var x = c.offsetLeft - range.row2.offsetLeft + L2;
+      c.style.setProperty('--settle', (0.55 + 0.45 * smooth((vw - x) / (vw * 0.28))).toFixed(3));
     });
   }
 

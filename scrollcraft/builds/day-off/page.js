@@ -879,6 +879,14 @@
   commit({ animate: false });
   setFocus(cal.cells.map(function (c) { return c.iso; }).indexOf(defaultRest()), false);
 
+  // Reduced motion: the weeks rail is a plain horizontal scroller, so the act
+  // gives back its pinned travel instead of holding a still frame for it.
+  if (reduce) {
+    var fillAct = $('#fill');
+    fillAct.setAttribute('data-sc-act', 'flow');
+    fillAct.removeAttribute('data-sc-span');
+    $('#rail').removeAttribute('data-sc-pan');
+  }
   sc = window.ScrollCraft.mount(document.body);
   var acts = {}; sc.acts.forEach(function (a) { if (a.el.id) acts[a.el.id] = a; });
   fitRail(); sc.layout();

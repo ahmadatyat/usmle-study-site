@@ -549,8 +549,8 @@ h1, h2, h3, p { margin: 0; }
   .ff-hero__title { font-size: clamp(2.45rem, 1.6rem + 3.6vw, 3.4rem); max-width: 11ch; }
   .ff-hero__sub { margin-top: 1rem; font-size: 1rem; max-width: 22rem; }
   .ff-hero__cue .ff-actions { margin-top: 1.4rem; gap: 1.25rem; }
-  .ff-hero__slidewrap { left: 0; width: 100%; top: 54%; height: 46%; perspective: 1000px; }
-  .ff-hero__slide .ff-slide { --sw: 132vw; }
+  .ff-hero__slidewrap { left: 0; width: 100%; top: 52%; height: 46%; perspective: 1000px; }
+  .ff-hero__slide .ff-slide { --sw: 112vw; }
   .ff-lightbox { left: -10%; width: 120vw; top: 72%; height: 70vw; }
   .ff-room { transform-origin: 50% 80%; }
   .ff-room__spill { background: radial-gradient(80% 40% at 50% 86%, rgba(176, 214, 210, .20), rgba(120, 160, 158, .07) 55%, transparent 80%); }

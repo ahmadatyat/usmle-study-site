@@ -299,7 +299,7 @@ main { margin-left: var(--side-w); }
   pointer-events: none;
 }
 .scene__stack {
-  position: absolute; left: calc(50% - 430px); top: calc(50% - 262px);
+  position: absolute; left: calc(50% - 400px); top: calc(50% - 262px);
   width: 820px; height: 524px;
   transform-style: preserve-3d;
   transform-origin: 50% 50%;
@@ -409,7 +409,7 @@ main { margin-left: var(--side-w); }
   box-shadow: 0 0 0 3px var(--accent-soft), var(--sc-e2);
 }
 .field__legend { float: left; width: 100%; padding: 0; margin: 0 0 10px; font-size: 0.84rem; font-weight: 600; letter-spacing: -0.01em; display: flex; align-items: center; justify-content: space-between; }
-.field__legend + * { clear: both; }
+.field__legend ~ * { clear: both; }
 .field.is-active .field__legend { color: var(--sc-accent); }
 .field__hint { font-size: 0.78rem; color: var(--sc-ink-soft); margin: -4px 0 4px; }
 .group-label { display: flex; justify-content: space-between; margin: 10px 0 6px; font-size: 0.72rem; color: var(--sc-ink-soft); }
@@ -707,7 +707,9 @@ main { margin-left: var(--side-w); }
   .inspector--choose .answers { margin-top: 0; }
   .inspector--choose .answer__note { display: none; }
   .inspector--cal { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
-  .inspector--cal .log { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; }
+  .inspector--cal .log { grid-column: 2; grid-row: 1 / span 3; margin-top: 0; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+  .inspector--cal .log__item { font-size: 0.8rem; line-height: 1.4; }
+  .inspector--cal { padding: 14px 20px; }
   .inspector--cal .stats, .inspector--cal .inspector__fine { display: none; }
   .legend--toolbar { display: none; }
   .today, .dash__stats { grid-template-columns: 1fr; }
@@ -767,13 +769,13 @@ main { margin-left: var(--side-w); }
   .hero__sub { font-size: 0.92rem; margin-top: 10px; }
   .hero .cta-row { margin-top: 16px; gap: 8px; }
   .hero .btn { height: 40px; padding: 0 13px; font-size: 0.85rem; }
-  .scene { height: 330px; margin: 0 -14px; perspective: 1100px; perspective-origin: 50% 30%; }
-  .scene__stack { left: 50%; top: 18px; width: 360px; height: 300px; margin-left: -180px; transform-origin: 50% 50%; }
+  .scene { height: 390px; margin: 0 -14px; perspective: 1100px; perspective-origin: 50% 36%; }
+  .scene__stack { left: 50%; top: 44px; width: 360px; height: 300px; margin-left: -180px; transform-origin: 50% 50%; }
   .plane--dots { inset: -60px -40px; }
   .plane--far { left: 4px; top: 0; width: 330px; height: 214px; }
   .plane--mid { display: none; }
-  .plane--subject { left: 112px; top: 96px; width: 236px; }
-  .plane--near { left: 0; top: 150px; width: 168px; }
+  .plane--subject { left: 74px; top: 92px; width: 270px; }
+  .plane--near { display: none; }
   .hx-month { padding: 9px 9px 8px; }
   .hx-month__head { margin-bottom: 6px; }
   .hx-month__title { font-size: 0.74rem; }
@@ -821,6 +823,7 @@ main { margin-left: var(--side-w); }
   .subj { min-height: 26px; padding: 2px 7px; gap: 5px; font-size: 0.7rem; border-radius: 99px; }
   .subj .box, .subj__n { display: none; }
   .subj__name--full { display: none; }
+  .subj__name { flex: none; white-space: nowrap; }
   .subj:not(:has(.check:checked)) { color: var(--sc-ink-soft); border-style: dashed; }
   .resources { grid-template-columns: 1fr 1fr; gap: 4px; }
   .res-opt { padding: 6px 7px; gap: 6px; font-size: 0.7rem; }
@@ -906,9 +909,10 @@ main { margin-left: var(--side-w); }
   .statusbar__msg.is-fresh, .roll.is-rolling, .day.is-rest-new .day__rest { animation: none; }
   /* The rail is the navigation. The engine hands it back as a scroll region;
      keep the heading row fixed and let only the weeks scroll. */
-  [data-sc-act="pan"] .stage--fill[data-sc-stage] { overflow: clip; }
+  #fill .stage--fill { overflow: clip; }
   .rail { width: auto; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-bottom: 10px; }
   .rail > * { scroll-snap-align: start; }
+  .rail { scroll-padding-inline: 40px; }
   .rail__tail { width: 24px; }
 }
 
@@ -918,3 +922,6 @@ main { margin-left: var(--side-w); }
 }
 .chip.is-min .chip__name, .chip.is-min .chip__h { visibility: hidden; }
 .chip.is-min { background: color-mix(in oklab, var(--c) 22%, white); }
+@media (prefers-reduced-motion: reduce) and (max-width: 700px) {
+  .rail { scroll-padding-inline: 16px; }
+}
