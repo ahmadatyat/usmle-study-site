@@ -63,3 +63,13 @@ If you want to see what a filled-in table looks like, and which shapes tend to
 collide, read `EXAMPLES.md` in the scroll-craft repository. Treat it as
 illustration only: those rows are somebody else's builds and they do **not**
 constrain yours.
+
+## Registry
+
+| Build | Grammar | Nav | Hero device | Act sequence | Close | Signature move | World |
+|---|---|---|---|---|---|---|---|
+| fine-focus | Filmic one-shot | Fixed minimal bar, wordmark + CTA | 3D-tilted glass slide on a lightbox, layered planes, headline lead-anchored | parallax-pin, pin+kinetic, flow (hush), reveal(iris)+shader peak, pan (2 rows), flow, pin close; 7 acts | Pinned slide at rest, spotlight + magnet CTA | Microscope that sharpens only when scrolling stops | Dark pathology lab, procedural H&E |
+| contents | Chaptered editorial | No bar: margin running head + highlighter thumb tab | Typographic title page, tissue sheet lifting off | parallax, flow, pin+custom pour (peak), count, reveal+parallax, flow; 6 chapters ~9vh | Dark colophon, CTA as running text | Contents dot leaders (1 dot per task) pour into a year calendar | Paper, graphite, highlighter |
+| day-off | Live surface | App chrome: sidebar + status bar (tab bar on phones) | Real app panels exploded in 3D, flattening on scroll | parallax, pin+live total, pan weeks, pin+cascade (peak), flow, reveal+count, form; 7 states | Real date input, first setup step | Rest-day cascade re-runs a scheduler, chips domino forward | Clinical teal product UI |
+
+Shared: fine-focus and contents both use parallax heroes; day-off and fine-focus both run 7 acts with a pan before/after the peak.

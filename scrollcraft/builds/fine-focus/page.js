@@ -491,7 +491,8 @@
     var r = peak.field.getBoundingClientRect();
     peak.D = r.width;
     var cap = Math.min(devicePixelRatio || 1, 2);
-    if (peak.D * cap > 1500) cap = 1500 / peak.D;
+    var maxPx = T && T.software && !/[?&]hq\b/.test(location.search) ? 640 : 1500;
+    if (peak.D * cap > maxPx) cap = maxPx / peak.D;
     peak.dpr = cap;
     if (T) {
       if (T.resize(peak.D * cap, peak.D * cap)) { peak.key = ''; peak.blur = -1; peak.stills = false; }
@@ -685,5 +686,23 @@
     peak.D = 0; drawer.key = ''; motes.drawnStatic = false;
   }, { passive: true });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { peak.D = 0; });
+
+  // Focus that lands on a control whose cue has already faded (shift-tabbing
+  // back up into the hero from the end of the page, say) scrolls the act to
+  // where that cue is fully present.
+  addEventListener('focusin', function (e) {
+    var el = e.target, cue = el && el.closest && el.closest('[data-sc-cue]');
+    var act = cue && cue.closest('[data-sc-act]');
+    if (!act || ['pin', 'pan', 'scrub'].indexOf(act.getAttribute('data-sc-act')) < 0) return;
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      if (document.activeElement !== el || parseFloat(getComputedStyle(cue).opacity) >= 0.85) return;
+      var v = (cue.getAttribute('data-sc-cue') || '0 1').split(/\s+/).map(parseFloat);
+      var from = v[0] || 0, to = v.length > 1 ? v[1] : 1, rin = v[2] || 0, rout = v[3] || 0;
+      var pp = clamp((from + rin + (to - rout)) / 2, 0, 1);
+      if (to >= 1 && rout > 0) pp = Math.min(pp, Math.max(from + rin, 0.02));
+      var top = act.getBoundingClientRect().top + scrollY;
+      scrollTo({ top: Math.round(top + (act.offsetHeight - innerHeight) * pp), behavior: 'instant' });
+    }); });
+  });
   requestAnimationFrame(frame);
 })();

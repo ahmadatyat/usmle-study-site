@@ -466,7 +466,14 @@
       }
     }
 
-    var api = { gl: gl, canvas: canvas };
+    var api = { gl: gl, canvas: canvas, software: false };
+    // A software rasteriser (SwiftShader, llvmpipe) runs this shader on the CPU:
+    // the page keeps the look but renders the field at a coarser backing size.
+    try {
+      var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      var rn = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+      api.software = /swiftshader|llvmpipe|software|softpipe/i.test(String(rn));
+    } catch (e) {}
     var W = 0, H = 0;
 
     api.setStructures = function (list) {
