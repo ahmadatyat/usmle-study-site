@@ -1,14 +1,14 @@
 /*
- * step1tasks UI enhancement layer (ui.js)
- * 1. A slim top progress bar while the app's own workspace router is loading a page. It follows the
- *    router's "Opening your page…" status (.workspace-navigation-status, a direct child of <body>,
- *    shown only when a page takes >120ms), so it never appears for instant or cancelled navigations.
- * 2. Clean theme/accent switches: transitions are paused for the one frame in which the palette
- *    changes, so links and buttons do not fade while everything else flips. (A full-page colour
- *    crossfade was measured at 80-320ms of long tasks per switch and was dropped.)
- * Vanilla, no dependencies, no network, no eval/innerHTML. Starts only after the app hydrates.
- * Writes data-* attributes on <html> and owns one element (#ui-nav-progress) appended to <body>;
- * it never edits React-managed elements and leaves focus handling to the app.
+ * step1tasks UI enhancement layer (ui.js). Vanilla, no network, no eval/innerHTML; starts after hydration.
+ * 1. Slim top progress bar that follows the workspace router's own "Opening your page…" status
+ *    (.workspace-navigation-status, shown only after 120ms), so instant navigations never show it.
+ * 2. Theme/accent switches pause transitions for the one frame in which the palette flips. (A full
+ *    crossfade cost 80-320ms of long tasks per switch and was dropped.)
+ * 3. "Skip to content": the router turned the #main-content link into a history push + remount
+ *    that left focus on <body>; this moves focus to <main> instead.
+ * 4. <meta name=theme-color> (fixed #ffffff) follows the page background for mobile browser chrome.
+ * Writes data-* on <html> and owns #ui-nav-progress. React nodes are touched only for 3 (tabindex=-1
+ * on #main-content when it has none) and 4 (the meta's content).
  */
 (function () {
   'use strict';
@@ -25,6 +25,8 @@
     root.setAttribute('data-ui-ready', '');
     progress();
     themeSwap();
+    skipLink();
+    themeColor();
   }
 
   function progress() {
@@ -94,17 +96,39 @@
   function themeSwap() {
     var pending = 0;
     new MutationObserver(function (records) {
-      for (var i = 0; i < records.length; i++) {
-        if (records[i].oldValue === root.getAttribute(records[i].attributeName) || pending) continue;
+      for (var i = 0, changed = 0; i < records.length; i++) if (records[i].oldValue !== root.getAttribute(records[i].attributeName)) changed = 1;
+      if (!changed) return;
+      if (!pending) {
         /* Runs before the next style recalc; cleared after that frame has been styled. */
         pending = 1;
         root.setAttribute('data-ui-theming', '');
         requestAnimationFrame(function () {
           requestAnimationFrame(function () { pending = 0; root.removeAttribute('data-ui-theming'); });
         });
-        return;
       }
+      themeColor(); /* transitions are off here, so the computed colour is the final one */
     }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-accent'], attributeOldValue: true });
+  }
+
+  function skipLink() {
+    /* Window capture runs before the router's document listener. Enter on a link fires click too. */
+    w.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a.skip-link, a[href="#main-content"]') : null;
+      var main = a && d.getElementById('main-content');
+      if (!main || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (!main.hasAttribute('tabindex')) main.setAttribute('tabindex', '-1');
+      main.focus({ preventScroll: false });
+    }, true);
+  }
+
+  function themeColor() {
+    var meta = d.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    var bg = getComputedStyle(d.body).backgroundColor, clear = /^transparent$|,\s*0\)$/;
+    if (clear.test(bg)) bg = getComputedStyle(root).backgroundColor;
+    if (!clear.test(bg) && meta.getAttribute('content') !== bg) meta.setAttribute('content', bg);
   }
 
   if (root.hasAttribute('data-studywell-hydrated')) start();

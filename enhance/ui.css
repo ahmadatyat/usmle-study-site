@@ -31,6 +31,7 @@
   --muted: #47474e;
   --lux-ink-3: #4a4a52;
   --lux-warn: #7f530f; /* "Locked" warn chips were 4.49:1 */
+  --lux-ok: #24574d; /* ok chips sit on the #d2d1d7 page: 3.45:1 -> 4.84:1 */
   --ui-ring: #2f4a5e;
   --focus-ring: var(--ui-ring);
   --ui-selection: rgba(47, 74, 94, .22);
@@ -94,6 +95,18 @@ body {
 }
 [class*="questions_filters__"] > button {
   font-size: 12px;
+}
+/* Weekly plan resource cards (/calendar/): 8–10px source labels and durations to 11px (checked
+   for card overflow at 320–1910px). Light only: the amber "reading" and rose "source" label
+   colours were 3.5:1 and 4.1:1 on the white card (now 5.3:1 and 5.4:1; dark is unchanged). */
+[class*="weekly-study-plan_resourceCard__"][data-resource-kind] > :is([class*="weekly-study-plan_resourceLabel__"], small) {
+  font-size: 11px;
+}
+:root:not([data-theme=dark]) [class*="weekly-study-plan_resourceCard__"][data-resource-kind=reading] {
+  --resource-color: #8f6219;
+}
+:root:not([data-theme=dark]) [class*="weekly-study-plan_resourceCard__"][data-resource-kind=source] {
+  --resource-color: #94557a;
 }
 
 /* ------------------------------------------------------------------ 3. Focus */
@@ -250,6 +263,20 @@ html[dir=rtl] [class*="bookshelf_plus__"] {
   html[dir=rtl] [class*="bookshelf_plus__"] {
     right: -20px;
   }
+}
+/* 320px: the landing header needed 345px, so "Explore as a guest" was clipped by 9px and
+   "Sign in" broke over two lines. Tighter gaps and an 18px wordmark fit it on one row. */
+@media (max-width: 359px) {
+  [class*="landing_header__"] { gap: 10px; }
+  [class*="landing_brand__"] { font-size: 18px; }
+  [class*="landing_headerActions__"] { gap: 6px; }
+  [class*="landing_headerCta__"] { padding-inline: 8px; }
+}
+/* /plan/ step 3: three 96px-minimum "reads" buttons made a 300px control that pushed the page
+   9px wide at 320px. Below 360px they share the row (still 44px tall). */
+@media (max-width: 359px) {
+  [class*="read-plan-editor_readCount__"] .lux-seg { width: 100%; }
+  [class*="read-plan-editor_readCount__"] .lux-seg.lux-seg > button { flex: 1 1 0; min-width: 0; padding-inline: 6px; }
 }
 /* RTL: physical text-align:left on buttons/rows that hold Arabic labels. */
 html[dir=rtl] :is([class*="library_subjectHeading__"], [class*="library_taskToggle__"], [class*="calendar_cell__"], [class*="app-shell_profileDropdown__"] :is(a, button), [class*="app-shell_emptyFocus__"], [class*="study-roadmap-timeline_rowLabel__"], [class*="question-bank-home_metrics__"] button, [class*="questions_answer__"] h3 button, [class*="dashboard_activityPanel__"], [class*="dashboard_planPanel__"], [class*="dashboard_planSetup__"], [class*="team-sessions_roomCopy__"], [class*="team-dashboard_members__"] table, .task-toggle) {
