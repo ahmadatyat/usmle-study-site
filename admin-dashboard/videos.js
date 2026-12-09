@@ -11,6 +11,8 @@
    const host=provider==='vdesk'?'vdesk.live':'cdnplus.org',id=/^\/(?:embed-)?([a-zA-Z0-9]{6,32})(?:\.html)?\/?$/.exec(u.pathname)?.[1];return u.hostname===host&&id?`https://${host}/embed-${id}.html`:null;
   }catch{return null;}
  }
+ // Database links only become hrefs when they are plain http(s) URLs (never javascript:, data:, etc.).
+ function webLink(value){try{const u=new URL(String(value??''));return (u.protocol==='https:'||u.protocol==='http:')&&!u.username&&!u.password;}catch{return false;}}
  function clear(){generation++;root.replaceChildren();}
  async function load(client){
   const version=++generation;root.replaceChildren(el('h2','Lesson videos'),el('p','Loading lessons…'));
@@ -53,7 +55,7 @@
      const saved=result.data;const at=records.data.findIndex(r=>r.task_id===slot.task_id&&r.video_index===slot.video_index);if(at<0)records.data.push(saved);else records.data[at]=saved;render();feedback.textContent=publish.checked?'Published. Students with resource access can play this lesson.':'Draft saved. Students cannot see it.';
     }catch(error){if(version===generation)feedback.textContent=error.code==='40001'||error.code==='23505'?'This lesson changed in another session. Refresh lesson videos before saving.':'Could not save lesson videos. Check your session and source links.';}finally{save.disabled=false;}
    };
-   const original=el('a','Original lesson link ↗');original.href=slot.source_url;original.target='_blank';original.rel='noopener noreferrer';editor.append(original,form,preview);
+   const original=el('a','Original lesson link ↗');if(webLink(slot.source_url)){original.href=slot.source_url;original.target='_blank';original.rel='noopener noreferrer';}else original.textContent='Original lesson link unavailable';editor.append(original,form,preview);
   }
   search.oninput=options;picker.onchange=render;options();
   const refresh=el('button','Refresh lesson videos','secondary');refresh.onclick=()=>void load(client);root.append(refresh);

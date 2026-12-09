@@ -1,0 +1,426 @@
+/*
+ * step1tasks UI enhancement layer (ui.css)
+ * Loaded after the Next.js stylesheets. Additive and conservative:
+ *  - module classes are matched with [class*="module_local__"] so the rules survive hash changes;
+ *  - new defaults use :where() (zero specificity) so existing component rules keep winning;
+ *  - deliberate overrides (contrast, focus ring, RTL fixes, one invisible-text bug) are commented;
+ *  - motion uses opacity and the individual translate/scale properties only (they compose with
+ *    existing transforms), animation-fill-mode is "backwards" so nothing stays hidden or pinned,
+ *    and every non-essential animation sits inside prefers-reduced-motion: no-preference.
+ * Never changes sidebar widths/padding/borders (CI asserts the collapsed sidebar is 68px).
+ */
+
+/* ------------------------------------------------------------------ 1. Tokens */
+:root {
+  --ui-ease: cubic-bezier(.22, .8, .24, 1);
+  --ui-ease-spring: cubic-bezier(.3, 1.35, .55, 1);
+  --ui-d1: 110ms;
+  --ui-d2: 180ms;
+  --ui-d3: 260ms;
+  --ui-d4: 420ms;
+  --ui-rise: 8px;
+  --ui-press: .97;
+  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji";
+  --ui-hover-shadow: 0 1px 2px rgba(20, 20, 30, .05), 0 14px 30px -14px rgba(20, 20, 30, .26);
+  --ui-track: rgba(40, 40, 48, .28);
+}
+/* Light theme: muted/tertiary ink nudged darker so secondary text clears 4.5:1 even over the
+   darkest part of the wave backdrop (#bbbbc2). Focus ring and selection get real contrast. */
+:root,
+:root[data-theme=light] {
+  --muted: #47474e;
+  --lux-ink-3: #4a4a52;
+  --lux-warn: #7f530f; /* "Locked" warn chips were 4.49:1 */
+  --ui-ring: #2f4a5e;
+  --focus-ring: var(--ui-ring);
+  --ui-selection: rgba(47, 74, 94, .22);
+}
+:root[data-theme=dark] {
+  --ui-ring: #bdcbd9;
+  --focus-ring: var(--ui-ring);
+  --ui-selection: rgba(189, 203, 217, .3);
+  --ui-hover-shadow: 0 1px 2px rgba(0, 0, 0, .35), 0 18px 40px -16px rgba(0, 0, 0, .75);
+  --ui-track: rgba(225, 225, 235, .26);
+}
+
+/* ------------------------------------------------------------------ 2. Typography */
+body {
+  font-family: var(--ui-font);
+  font-kerning: normal;
+  font-optical-sizing: auto;
+}
+/* Arabic keeps the app's own Tahoma/Arial stack (html[lang=ar] body outranks this rule). A modern
+   Arabic stack was tried and dropped: the app briefly re-renders Arabic pages LTR during hydration,
+   so any dir/lang-keyed font swap re-wraps text mid-flash (subjects page CLS 0.088 -> 0.26). */
+:where(p, li, dd, blockquote, figcaption) {
+  text-wrap: pretty;
+}
+:where(h1, h2, h3) {
+  text-wrap: balance;
+}
+::selection {
+  background: var(--ui-selection);
+  color: inherit;
+}
+/* Legibility floor: 8–10px micro text raised to 11px where it carries information or is a control. */
+:is(
+  [class*="pomodoro-timer_phases__"] button,
+  [class*="pomodoro-timer_controls__"] > button,
+  [class*="pomodoro-timer_history__"] > summary,
+  [class*="pomodoro-timer_settings__"] > summary,
+  [class*="pomodoro-timer_heading__"] > span,
+  [class*="pomodoro-timer_eyebrow__"],
+  [class*="pomodoro-timer_tapHint__"],
+  [class*="pomodoro-timer_settings__"] label,
+  [class*="questions_questionNumber__"],
+  [class*="questions_answerCategory__"],
+  [class*="questions_eyebrow__"],
+  [class*="questions_searchTip__"],
+  [class*="experiences_tags__"] > span,
+  [class*="experiences_cardTop__"] > span,
+  [class*="experiences_cardTakeaway__"] > small,
+  [class*="experiences_cardAuthor__"] > small,
+  [class*="experiences_era__"],
+  [class*="experiences_archiveFoot__"],
+  [class*="header-library_groups__"] > h2,
+  [class*="header-library_heading__"] > small,
+  [class*="session-history_legend__"] > span,
+  [class*="session-history_privacy__"],
+  [class*="landing_sectionLabel__"],
+  [class*="landing_subjectCard__"] > small,
+  [class*="landing_footerBottom__"] > :is(a, p)
+) {
+  font-size: 11px;
+}
+[class*="questions_filters__"] > button {
+  font-size: 12px;
+}
+
+/* ------------------------------------------------------------------ 3. Focus */
+/* One consistent, high-contrast keyboard ring (replaces ~20 ring styles, several of them pale
+   greens under 3:1 in the graphite theme). Inputs whose container draws the ring are excluded. */
+:is(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=menuitem], [role=option]):focus-visible:not([class*="app-shell_search__"] input):not([class*="library_search__"] input) {
+  outline: 2px solid var(--ui-ring) !important;
+  outline-offset: 2px !important;
+}
+/* Rows clipped by rounded overflow:hidden groups get an inset ring instead. */
+:is(.lux-group .lux-row, [class*="settings_group__"] [class*="settings_row__"], [class*="library_subject__"] button, [class*="library_task__"] button):focus-visible {
+  outline-offset: -3px !important;
+}
+/* Global and library search: the field itself had no ring and the container ring was a 10% tint. */
+[class*="app-shell_search__"]:focus-within,
+[class*="library_search__"]:focus-within {
+  outline: 2px solid var(--ui-ring);
+  outline-offset: 2px;
+}
+/* Date fields: the native picker is an invisible (opacity 0) overlay on the calendar icon, so its
+   own ring never showed; draw it on the icon instead. */
+[class*="date-input_calendar__"]:has(> input:focus-visible) {
+  outline: 2px solid var(--ui-ring);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ 4. Feedback states */
+/* Interactive defaults: smooth state changes (zero specificity, so component transitions win). */
+:where(a, button, summary, [role=button], [role=tab], .lux-row) {
+  transition: color var(--ui-d2) var(--ui-ease), background-color var(--ui-d2) var(--ui-ease), border-color var(--ui-d2) var(--ui-ease), box-shadow var(--ui-d2) var(--ui-ease), opacity var(--ui-d2) var(--ui-ease), translate var(--ui-d2) var(--ui-ease), scale var(--ui-d1) var(--ui-ease);
+}
+:where(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea) {
+  transition: border-color var(--ui-d2) var(--ui-ease), box-shadow var(--ui-d2) var(--ui-ease), background-color var(--ui-d2) var(--ui-ease);
+}
+:where(summary) :where(svg) {
+  transition: transform var(--ui-d2) var(--ui-ease), rotate var(--ui-d2) var(--ui-ease);
+}
+.nav-section-toggle svg {
+  transition: transform var(--ui-d2) var(--ui-ease);
+}
+
+/* Buttons and button-like links: the full transition list (keeps component transforms working). */
+:is(.lux-btn, .primary-button, .export-button, .copy-button, .complete-task, .theme-switch button, .accent-options button, .lux-seg > button, .lux-chip[href],
+  a[class*="_primary__"], button[class*="_primary__"], a[class*="_secondary__"], button[class*="_secondary__"],
+  [class*="account_button__"], [class*="account-entry_googleButton__"], [class*="account-entry_guest__"],
+  [class*="app-shell_signUp__"], [class*="app-shell_export__"], [class*="app-shell_iconButton__"], [class*="app-shell_drawerClose__"],
+  [class*="calendar_todayButton__"], [class*="calendar_pickDateButton__"], [class*="dashboard_customizeButton__"], [class*="dashboard_studyShortcut__"],
+  [class*="experiences_readButton__"], [class*="library_planButton__"], [class*="questions_primaryButton__"], [class*="subjects_cta__"],
+  [class*="team-dashboard_settingsButton__"], [class*="team-sessions_durationButton__"], [class*="team_moreButton__"], [class*="flashcards_button__"],
+  [class*="guided-tours_help__"], [class*="guided-tours_welcomeReplay__"], [class*="access-panel_guestDismiss__"], [class*="landing_headerCta__"], [class*="landing_finalCta__"]) {
+  transition: transform var(--ui-d1) var(--ui-ease), translate var(--ui-d2) var(--ui-ease), scale var(--ui-d1) var(--ui-ease), background-color var(--ui-d2) var(--ui-ease), border-color var(--ui-d2) var(--ui-ease), color var(--ui-d2) var(--ui-ease), box-shadow var(--ui-d2) var(--ui-ease), filter var(--ui-d2) var(--ui-ease), opacity var(--ui-d2) var(--ui-ease);
+  -webkit-tap-highlight-color: transparent;
+}
+/* Press: a quick, small scale that composes with any hover transform. */
+:is(.lux-btn, .primary-button, .export-button, .copy-button, .complete-task, .theme-switch button, .accent-options button, .lux-seg > button,
+  a[class*="_primary__"], button[class*="_primary__"], a[class*="_secondary__"], button[class*="_secondary__"],
+  [class*="account_button__"], [class*="account-entry_googleButton__"], [class*="account-entry_guest__"],
+  [class*="app-shell_signUp__"], [class*="app-shell_export__"], [class*="app-shell_iconButton__"], [class*="app-shell_drawerClose__"],
+  [class*="calendar_todayButton__"], [class*="calendar_pickDateButton__"], [class*="dashboard_customizeButton__"], [class*="dashboard_studyShortcut__"],
+  [class*="experiences_readButton__"], [class*="library_planButton__"], [class*="questions_primaryButton__"], [class*="subjects_cta__"],
+  [class*="team-dashboard_settingsButton__"], [class*="team-sessions_durationButton__"], [class*="team_moreButton__"], [class*="flashcards_button__"],
+  [class*="guided-tours_help__"], [class*="guided-tours_welcomeReplay__"], [class*="access-panel_guestDismiss__"], [class*="landing_headerCta__"], [class*="landing_finalCta__"]):active:not(:disabled):not([aria-disabled=true]) {
+  scale: var(--ui-press);
+  transition-duration: 60ms;
+}
+/* Button-like links should not underline on hover (global a:hover adds it). */
+:is(a.lux-btn, a.lux-chip, a.primary-button, a[class*="_primary__"], a[class*="_secondary__"], a[class*="Button__"], a[class*="_cta__"], a[class*="Cta__"], a[class*="app-shell_signUp__"], a[class*="dashboard_studyShortcut__"], a[class*="dashboard_customizeButton__"]):hover {
+  text-decoration: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  /* Primary calls to action lift by 1px (lux-btn already does this itself). */
+  :is(.primary-button, a[class*="_primary__"], button[class*="_primary__"], [class*="app-shell_signUp__"], [class*="library_planButton__"], [class*="questions_primaryButton__"], [class*="subjects_cta__"], [class*="account-entry_submit__"]):hover:not(:disabled) {
+    translate: 0 -1px;
+    box-shadow: var(--ui-hover-shadow);
+  }
+  /* Secondary pills and shortcuts get a visible hover tint where they had none. */
+  :is([class*="dashboard_studyShortcut__"], [class*="dashboard_customizeButton__"], [class*="calendar_todayButton__"], [class*="team_moreButton__"]):hover {
+    background-color: color-mix(in srgb, var(--text) 7%, var(--surface, transparent));
+  }
+  /* Whole-card links lift slightly. */
+  :is(a, button):is([class*="_card__"], [class*="Card__"]):hover,
+  a.system-card:hover {
+    translate: 0 -2px;
+    box-shadow: var(--ui-hover-shadow);
+  }
+  /* Landing nav: hover dimmed links to ~2.9:1; use full ink plus an underline instead. */
+  [class*="landing_mainNav__"] a:hover {
+    opacity: 1;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+
+/* Sidebar navigation: smoother states and a clear current-page marker (in dark mode the #292929
+   active pill barely separates from the sidebar). The marker is absolutely positioned: no layout change. */
+.nav-item,
+.system-button,
+.nav-section-toggle,
+[class*="app-shell_secondaryNav__"] > a {
+  transition: background-color var(--ui-d2) var(--ui-ease), color var(--ui-d2) var(--ui-ease), box-shadow var(--ui-d2) var(--ui-ease), scale var(--ui-d1) var(--ui-ease);
+}
+.nav-item:active,
+.system-button:active {
+  scale: .985;
+}
+html[data-theme=dark] [class*="app-shell_sidebar__"] .nav-item.nav-active {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), inset 0 0 0 1px rgba(255, 255, 255, .12);
+}
+[class*="app-shell_sidebar__"] .nav-item.nav-active::before {
+  content: "";
+  position: absolute;
+  inset-block: 12px;
+  inset-inline-start: 3px;
+  width: 3px;
+  border-radius: 3px;
+  background: currentColor;
+  opacity: .8;
+  pointer-events: none;
+}
+
+/* Checkboxes and switches */
+input[type=checkbox]:not([role=switch]) {
+  transition: background-color var(--ui-d2) var(--ui-ease), border-color var(--ui-d2) var(--ui-ease), box-shadow var(--ui-d2) var(--ui-ease);
+}
+/* Switch thumb moves with a transform instead of animating inset-inline-start (layout-free). */
+input.lux-switch::after {
+  transition: translate var(--ui-d3) var(--ui-ease-spring), background-color var(--ui-d2) var(--ui-ease);
+}
+input.lux-switch:checked::after {
+  inset-inline-start: 2px;
+  translate: 18px 0;
+}
+html[dir=rtl] input.lux-switch:checked::after {
+  translate: -18px 0;
+}
+
+/* ------------------------------------------------------------------ 5. Fixes (bugs found in the audit) */
+/* Calendar empty state: ".calendar_empty > a" re-coloured the primary CTA with var(--green) on a
+   var(--green) background at 10px, so "Build my plan" was invisible (1:1). */
+[class*="calendar_empty__"] > a[class*="calendar_primary__"] {
+  display: inline-flex;
+  margin-inline: auto;
+  color: var(--on-accent);
+  font-size: 14px;
+  text-decoration: none;
+}
+/* Bookshelf: the "+" between books used a physical left offset, which overflowed the viewport
+   by 8px in RTL at 390px. */
+html[dir=rtl] [class*="bookshelf_plus__"] {
+  left: auto;
+  right: -22px;
+}
+@media (max-width: 640px) {
+  html[dir=rtl] [class*="bookshelf_plus__"] {
+    right: -20px;
+  }
+}
+/* RTL: physical text-align:left on buttons/rows that hold Arabic labels. */
+html[dir=rtl] :is([class*="library_subjectHeading__"], [class*="library_taskToggle__"], [class*="calendar_cell__"], [class*="app-shell_profileDropdown__"] :is(a, button), [class*="app-shell_emptyFocus__"], [class*="study-roadmap-timeline_rowLabel__"], [class*="question-bank-home_metrics__"] button, [class*="questions_answer__"] h3 button, [class*="dashboard_activityPanel__"], [class*="dashboard_planPanel__"], [class*="dashboard_planSetup__"], [class*="team-sessions_roomCopy__"], [class*="team-dashboard_members__"] table, .task-toggle) {
+  text-align: start;
+}
+
+/* ------------------------------------------------------------------ 6. Scrollbars */
+@supports (scrollbar-color: auto) {
+  html {
+    scrollbar-color: var(--ui-track) transparent;
+  }
+  :where([class*="app-shell_sidebar__"], .sidebar-content, dialog, [role=dialog], [class*="header-library_panel__"]) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-track) transparent;
+  }
+}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 99px; background: var(--ui-track) padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--ui-track) 100%, var(--text) 20%); }
+}
+
+/* ------------------------------------------------------------------ 7. Navigation progress bar (element owned by ui.js) */
+#ui-nav-progress {
+  position: fixed;
+  inset: env(safe-area-inset-top, 0px) 0 auto 0;
+  z-index: 3100;
+  height: 2.5px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  border-radius: 0 3px 3px 0;
+  background: var(--green, currentColor);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--green, #303030) 40%, transparent);
+}
+html[dir=rtl] #ui-nav-progress {
+  transform-origin: 100% 50%;
+  border-radius: 3px 0 0 3px;
+}
+#ui-nav-progress[data-state] {
+  opacity: 1;
+}
+@media print {
+  #ui-nav-progress { display: none !important; }
+}
+
+/* ------------------------------------------------------------------ 8. Motion (opt-in by preference) */
+@media (prefers-reduced-motion: no-preference) {
+  /* Page enter. Each client navigation remounts the app shell, so this plays on first load and on
+     every route change; the sidebar and top bar never animate. Ancestors of fixed UI only fade. */
+  [class*="app-shell_main__"] > :not([class*="long-page-controls_"]),
+  :is([class*="account-entry_layout__"], [class*="account_card__"], [class*="search_page__"], [class*="subjects_page__"], [class*="not-found_page__"]) > :not([class*="long-page-controls_"]) {
+    animation: ui-rise var(--ui-d4) var(--ui-ease) backwards;
+  }
+  [class*="app-shell_main__"] > :has([class*="long-page-controls_"], .lux-toast, .interface-feedback, [class*="lockToast__"]) {
+    animation-name: ui-fade;
+  }
+  [class*="account-entry_layout__"] > :nth-child(2),
+  [class*="subjects_page__"] > :nth-child(n+4) {
+    animation-delay: 70ms;
+  }
+
+  /* Staggered reveal for card grids and lists: 40ms steps, capped at 10 (CSS nesting; browsers
+     without it reveal the whole group together after the last step). */
+  :is([class*="experiences_grid__"], [class*="subjects_grid__"], [class*="library_subjects__"], [class*="library_taskList__"], [class*="bookshelf_shelf__"], [class*="home_progressGrid__"], [class*="team-dashboard_stats__"], [class*="settings_themeChoices__"], [class*="study-pass-guide_steps__"], [class*="questions_answers__"], [class*="welcome_choices__"], [class*="access-panel_lockedPoints__"]) > *,
+  [class*="dashboard_dashboardColumn__"] > [data-editing=false] {
+    animation: ui-rise var(--ui-d4) var(--ui-ease) backwards;
+    animation-delay: calc(60ms + var(--ui-i, 10) * 40ms);
+    &:nth-child(1) { --ui-i: 0; }
+    &:nth-child(2) { --ui-i: 1; }
+    &:nth-child(3) { --ui-i: 2; }
+    &:nth-child(4) { --ui-i: 3; }
+    &:nth-child(5) { --ui-i: 4; }
+    &:nth-child(6) { --ui-i: 5; }
+    &:nth-child(7) { --ui-i: 6; }
+    &:nth-child(8) { --ui-i: 7; }
+    &:nth-child(9) { --ui-i: 8; }
+    &:nth-child(10) { --ui-i: 9; }
+  }
+
+  /* Disclosures: content eases in when a <details> opens (components with their own reveal win). */
+  :where(details[open]) > :where(:not(summary)) {
+    animation: ui-drop var(--ui-d3) var(--ui-ease) backwards;
+  }
+  /* Dialogs, sheets, toasts */
+  :where(dialog[open]) {
+    animation: ui-pop var(--ui-d3) var(--ui-ease) backwards;
+  }
+  :where(dialog[open])::backdrop {
+    animation: ui-fade var(--ui-d3) ease backwards;
+  }
+  [class*="app-shell_sidebar__"] .sidebar-content.mobile-open {
+    animation: ui-sheet var(--ui-d3) var(--ui-ease) backwards;
+    transform-origin: 50% 0;
+  }
+  :is(.interface-feedback, [class*="access-panel_lockToast__"], .workspace-navigation-status, [class*="app-shell_headerMessage__"], [class*="app-shell_profileDropdown__"]) {
+    animation: ui-rise var(--ui-d3) var(--ui-ease) backwards;
+  }
+  [class*="access-panel_guestBanner__"] {
+    animation: ui-fade var(--ui-d4) var(--ui-ease) backwards;
+  }
+  /* Current-page marker grows in; a checked box pops. */
+  [class*="app-shell_sidebar__"] .nav-item.nav-active::before {
+    animation: ui-grow var(--ui-d3) var(--ui-ease) backwards;
+  }
+  input[type=checkbox]:not([role=switch]):checked::after {
+    animation: ui-check var(--ui-d3) var(--ui-ease-spring) backwards;
+  }
+  /* Loading states: shimmer the startup skeleton, breathe plain "Loading…" lines, and hold the
+     startup panel back briefly so fast hydrations do not flash it. */
+  [class*="app-shell_startupSkeleton__"] span {
+    position: relative;
+    overflow: hidden;
+  }
+  [class*="app-shell_startupSkeleton__"] span::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    translate: -100% 0;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .6), transparent);
+    animation: ui-shimmer 1.4s var(--ui-ease) infinite;
+  }
+  html[data-theme=dark] [class*="app-shell_startupSkeleton__"] span::after {
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .09), transparent);
+  }
+  html[dir=rtl] [class*="app-shell_startupSkeleton__"] span::after {
+    animation-direction: reverse;
+  }
+  [class*="app-shell_startupPanel__"] {
+    animation: ui-fade var(--ui-d3) ease 120ms backwards;
+  }
+  :is([class*="planner-flow_loading__"], [class*="library_loading__"], [class*="welcome_loading__"], [class*="account-settings-provider_loading__"], .account-loading, [class*="app-shell_accountLoading__"]) {
+    animation: ui-breathe 1.6s ease-in-out infinite;
+  }
+}
+
+/* Theme/accent switch: ui.js sets data-ui-theming for the single frame in which the palette changes,
+   so the swap is one clean step instead of ~300 links and buttons fading while the rest flips. */
+html[data-ui-theming] *,
+html[data-ui-theming] *::before,
+html[data-ui-theming] *::after {
+  transition: none !important;
+}
+
+/* Entrances start at opacity .01, not 0: Chrome does not count text painted at opacity 0 for LCP and
+   would report the page's LCP only when a compositor fade ends (~+450ms measured). */
+@keyframes ui-fade { from { opacity: .01; } }
+@keyframes ui-rise { from { opacity: .01; translate: 0 var(--ui-rise); } }
+@keyframes ui-drop { from { opacity: .01; translate: 0 -4px; } }
+@keyframes ui-pop { from { opacity: .01; scale: .97; } }
+@keyframes ui-sheet { from { opacity: .01; translate: 0 -8px; scale: .985; } }
+@keyframes ui-grow { from { opacity: 0; scale: 1 .2; } }
+@keyframes ui-check { from { opacity: 0; scale: .4; } }
+@keyframes ui-shimmer { to { translate: 100% 0; } }
+@keyframes ui-breathe { 50% { opacity: .55; } }
+
+/* Reduced motion: no lifts or presses; state changes stay (colour only). The site's own global
+   reduce rule already removes transitions and animations. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --ui-press: 1;
+    --ui-rise: 0px;
+  }
+  :is(a, button, [role=button], summary, .nav-item, .system-button):is(:hover, :active) {
+    translate: none !important;
+    scale: none !important;
+  }
+  /* The progress bar does not move: a static half bar while a page loads. */
+  #ui-nav-progress[data-state] {
+    transform: scaleX(.5);
+  }
+}

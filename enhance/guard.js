@@ -12,7 +12,8 @@
  *  - blocks "save image", image dragging and long-press callouts on that media;
  *  - blocks the context menu outside editable fields, and the view-source,
  *    save-page and developer-tools shortcuts;
- *  - prints a self-XSS warning in the console.
+ *  - prints a self-XSS warning in the console;
+ *  - registers the service worker that caches content-hashed build files.
  * It never touches React-managed DOM: it only sets a data attribute on <html>.
  */
 (() => {
@@ -112,6 +113,26 @@ html[data-step1-shield] :is(${PROTECTED}){opacity:0!important;filter:blur(32px)!
   window.addEventListener('blur', () => {
     if (root.hasAttribute('data-step1-shield')) shield(4000);
   });
+
+  // Faster repeat visits: register the site's service worker (the same script
+  // and scope the focus-timer alerts use) so content-hashed build files are
+  // served from a local cache. Runs after load, when the browser is idle, and
+  // never asks for notification permission.
+  function registerStaticCache() {
+    if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
+    if (location.pathname.indexOf('/usmle-study-site/admin-dashboard/') === 0) return;
+    const prefix = location.origin + '/usmle-study-site/_next/static/';
+    navigator.serviceWorker.register('/usmle-study-site/focus-timer-sw.js', { scope: '/usmle-study-site/' })
+      .then(() => navigator.serviceWorker.ready)
+      .then(registration => {
+        const urls = performance.getEntriesByType('resource').map(entry => entry.name)
+          .filter(url => url.indexOf(prefix) === 0 && url.indexOf('?') < 0);
+        if (registration.active && urls.length) registration.active.postMessage({ type: 'step1tasks-cache-warm', urls });
+      })
+      .catch(() => {});
+  }
+  const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(registerStaticCache, { timeout: 10000 }) : setTimeout(registerStaticCache, 3000));
+  if (document.readyState === 'complete') idle(); else window.addEventListener('load', idle, { once: true });
 
   try {
     const warning = 'Stop! This browser feature is intended for developers. If someone told you to copy and paste something here, it is a scam that can give them access to your step1tasks account.';

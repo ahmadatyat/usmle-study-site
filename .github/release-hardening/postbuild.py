@@ -17,23 +17,40 @@ What it does to every generated HTML page (not the separate admin app):
      'unsafe-inline', so injected <script> tags and inline event handlers no
      longer run. 'unsafe-inline' stays only as a fallback for CSP1 browsers.
   4. Applies optional per-route <head> hints from hints.json.
+  5. On /auth/callback/ only, inlines auth-callback-gate.js: links that carry
+     session tokens in the URL fragment must be confirmed (showing the account)
+     before the app accepts them, which stops login CSRF.
 For admin-dashboard/index.html it only adds guard.js (its CSP is already strict).
 
-Finally it re-hashes every file in release-integrity.json and adds the
-enhance/ files, so the publish workflow's integrity check still passes.
+It also appends sw-static-cache.js to focus-timer-sw.js: a cache-first cache
+for content-hashed /_next/static/ build files only, versioned per build.
+Set STEP1_SW_CACHE=0 to ship a version that deletes those caches instead.
+
+Finally it re-hashes every file in release-integrity.json (bytes, sha256 and
+gitBlobSha) and adds the enhance/ files, so the publish workflow's integrity
+check still passes.
 """
 import base64
 import hashlib
 import html
 import json
+import os
 import re
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = '/usmle-study-site'
 MARK = 'data-step1-hardening=""'
-HINTS_FILE = Path(__file__).with_name('hints.json')
+HERE = Path(__file__).resolve().parent
+HINTS_FILE = HERE / 'hints.json'
+GATE_FILE = HERE / 'auth-callback-gate.js'
+SW_BLOCK_FILE = HERE / 'sw-static-cache.js'
+SW_FILE = 'focus-timer-sw.js'
+SW_HEADER_ORIGINAL = '/* Timer alerts only. No fetch interception or offline-review cache. */'
+SW_HEADER = ('/* Timer alerts, plus a cache for content-hashed /_next/static/ build files (see the end of this file).'
+             ' No page, data or offline-review cache. */')
+SW_BEGIN = '/* step1tasks static cache: begin'
+SW_END = '/* step1tasks static cache: end */'
 
 FRAME_BUSTER = (
     "(function(){if(window.top===window.self)return;"
@@ -94,7 +111,13 @@ def harden_page(rel, versions, hints):
     charset = '<meta charSet="utf-8"/>'
     if charset not in document:
         raise SystemExit(rel + ': no <meta charSet>')
-    document = document.replace(charset, charset + '<script ' + MARK + '>' + FRAME_BUSTER + '</script>', 1)
+    early = '<script ' + MARK + '>' + FRAME_BUSTER + '</script>'
+    if rel == 'auth/callback/index.html':
+        gate = GATE_FILE.read_text(encoding='utf-8').strip()
+        if '</script' in gate.lower():
+            raise SystemExit('auth-callback-gate.js must not contain </script')
+        early += '<script ' + MARK + '>' + gate + '</script>'
+    document = document.replace(charset, charset + early, 1)
 
     route = '/' + rel[:-len('index.html')] if rel.endswith('index.html') else '/' + rel
     head_hints = ''.join(
@@ -134,6 +157,32 @@ def harden_admin(versions):
     path.write_text(document.replace('</head>', tag + '</head>', 1), encoding='utf-8')
 
 
+def static_build_version():
+    digest = hashlib.sha256()
+    for path in sorted((ROOT / '_next' / 'static').rglob('*')):
+        if path.is_file():
+            digest.update(str(path.relative_to(ROOT)).encode() + b'\0' + hashlib.sha256(path.read_bytes()).digest())
+    return digest.hexdigest()[:16]
+
+
+def harden_service_worker():
+    path = ROOT / SW_FILE
+    source = path.read_text(encoding='utf-8')
+    start = source.find(SW_BEGIN)
+    if start != -1:
+        end = source.index(SW_END, start) + len(SW_END)
+        source = source[:start].rstrip('\n') + '\n' + source[end:].lstrip('\n')
+    source = source.replace(SW_HEADER_ORIGINAL, SW_HEADER, 1)
+    if not source.startswith(SW_HEADER):
+        raise SystemExit(SW_FILE + ': unexpected header; review before appending the cache block')
+    enabled = os.environ.get('STEP1_SW_CACHE', '1') != '0'
+    block = (SW_BLOCK_FILE.read_text(encoding='utf-8')
+             .replace('__STEP1_CACHE_VERSION__', static_build_version())
+             .replace('__STEP1_CACHE_ENABLED__', 'true' if enabled else 'false'))
+    path.write_text(source.rstrip('\n') + '\n' + block, encoding='utf-8')
+    return enabled
+
+
 def refresh_integrity(new_paths):
     """Re-hash every file already in the manifest, and add new_paths."""
     manifest_path = ROOT / 'release-integrity.json'
@@ -142,7 +191,11 @@ def refresh_integrity(new_paths):
         if not (ROOT / rel).is_file():
             raise SystemExit('Manifest lists a missing file: ' + rel)
         data = (ROOT / rel).read_bytes()
-        manifest['files'][rel] = {'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+        manifest['files'][rel] = {
+            'bytes': len(data),
+            'sha256': hashlib.sha256(data).hexdigest(),
+            'gitBlobSha': hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest(),
+        }
     manifest['files'] = dict(sorted(manifest['files'].items()))
     manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
 
@@ -160,8 +213,10 @@ def main():
     for rel in pages:
         total += harden_page(rel, versions, hints)
     harden_admin(versions)
+    cache = harden_service_worker()
     refresh_integrity(['enhance/' + n for n in versions])
-    print(f'Hardened {len(pages)} pages ({total} inline-script hashes); release-integrity.json refreshed.')
+    print(f'Hardened {len(pages)} pages ({total} inline-script hashes); '
+          f'service-worker static cache {"on" if cache else "off (cleanup only)"}; release-integrity.json refreshed.')
 
 
 if __name__ == '__main__':

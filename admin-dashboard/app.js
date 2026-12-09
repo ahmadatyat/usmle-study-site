@@ -44,6 +44,15 @@
     byId('status-description').textContent = description;
     retry.hidden = !canRetry;
   }
+  // UI gate only: the server (RLS, RPCs and edge functions) is what enforces owner access.
+  // SHA-256 of the owner's lowercase sign-in email, so the address is not published in this file.
+  // Regenerate with: printf %s 'owner@example.com' | sha256sum
+  const OWNER_EMAIL_SHA256 = 'b95561ad50deedb738cb3a9f3f95dc0bf75219d5c23dae79fd5986dd8ff393fa';
+  async function isOwnerEmail(email) {
+    if (typeof email !== 'string' || !email) return false;
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.toLowerCase()));
+    return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('') === OWNER_EMAIL_SHA256;
+  }
   function dateTime(value) {
     if (!value) return 'Never';
     const date = new Date(value);
@@ -206,8 +215,10 @@
       const { data: { user }, error: userError } = await client.auth.getUser();
       if (version !== requestVersion) return;
       if (userError || !user) { showLogin(); return; }
-      if (user.email?.toLowerCase() !== 'ahmadabdatyyat@gmail.com' || !user.email_confirmed_at || user.is_anonymous) {
-        showStatus('Owner access required', 'Only ahmadabdatyyat@gmail.com can enter this dashboard.');
+      const owner = await isOwnerEmail(user.email);
+      if (version !== requestVersion) return;
+      if (!owner || !user.email_confirmed_at || user.is_anonymous) {
+        showStatus('Owner access required', 'Only the site owner account can enter this dashboard.');
         return;
       }
       // Open the verified owner's shell before optional reports finish.
