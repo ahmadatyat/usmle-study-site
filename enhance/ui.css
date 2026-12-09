@@ -93,8 +93,10 @@ body {
 ) {
   font-size: 11px;
 }
+/* 11px, not 12px: at 12px the bar wrapped one row deeper with the static English labels than with the
+   Arabic ones, so the hydration swap moved the results 50px (questions, Arabic 390px: CLS 0.131 -> 0.195). */
 [class*="questions_filters__"] > button {
-  font-size: 12px;
+  font-size: 11px;
 }
 /* Weekly plan resource cards (/calendar/): 8–10px source labels and durations to 11px (checked
    for card overflow at 320–1910px). Light only: the amber "reading" and rose "source" label
