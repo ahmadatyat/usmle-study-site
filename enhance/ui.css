@@ -31,7 +31,7 @@
   --muted: #47474e;
   --lux-ink-3: #4a4a52;
   --lux-warn: #7f530f; /* "Locked" warn chips were 4.49:1 */
-  --lux-ok: #24574d; /* ok chips sit on the #d2d1d7 page: 3.45:1 -> 4.84:1 */
+  --lux-ok: #1e4b42; /* "Active"/"On track" chips: 3.45:1 on the page -> 5.8:1 (4.6:1 on the darkest wave) */
   --ui-ring: #2f4a5e;
   --focus-ring: var(--ui-ring);
   --ui-selection: rgba(47, 74, 94, .22);
@@ -328,15 +328,17 @@ html[dir=rtl] #ui-nav-progress {
 /* ------------------------------------------------------------------ 8. Motion (opt-in by preference) */
 @media (prefers-reduced-motion: no-preference) {
   /* Page enter. Each client navigation remounts the app shell, so this plays on first load and on
-     every route change; the sidebar and top bar never animate. Ancestors of fixed UI only fade. */
+     every route change; the sidebar and top bar never animate. Ancestors of fixed UI only fade.
+     Not on the account pages (sign-in, reset-password, ...): their layout box moves 26px during
+     hydration, and any entrance on its children (rise or fade) raised that shift's score
+     (/reset-password/ CLS 0.033 -> 0.056). */
   [class*="app-shell_main__"] > :not([class*="long-page-controls_"]),
-  :is([class*="account-entry_layout__"], [class*="account_card__"], [class*="search_page__"], [class*="subjects_page__"], [class*="not-found_page__"]) > :not([class*="long-page-controls_"]) {
+  :is([class*="search_page__"], [class*="subjects_page__"], [class*="not-found_page__"]) > :not([class*="long-page-controls_"]) {
     animation: ui-rise var(--ui-d4) var(--ui-ease) backwards;
   }
   [class*="app-shell_main__"] > :has([class*="long-page-controls_"], .lux-toast, .interface-feedback, [class*="lockToast__"]) {
     animation-name: ui-fade;
   }
-  [class*="account-entry_layout__"] > :nth-child(2),
   [class*="subjects_page__"] > :nth-child(n+4) {
     animation-delay: 70ms;
   }

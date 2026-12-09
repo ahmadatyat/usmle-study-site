@@ -94,7 +94,7 @@
   }
 
   function themeSwap() {
-    var pending = 0;
+    var pending = 0, color = 0;
     new MutationObserver(function (records) {
       for (var i = 0, changed = 0; i < records.length; i++) if (records[i].oldValue !== root.getAttribute(records[i].attributeName)) changed = 1;
       if (!changed) return;
@@ -106,7 +106,8 @@
           requestAnimationFrame(function () { pending = 0; root.removeAttribute('data-ui-theming'); });
         });
       }
-      themeColor(); /* transitions are off here, so the computed colour is the final one */
+      /* Read in that frame (transitions paused, colour final), not as a forced recalc in the click. */
+      if (!color) { color = 1; requestAnimationFrame(function () { color = 0; themeColor(); }); }
     }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-accent'], attributeOldValue: true });
   }
 
