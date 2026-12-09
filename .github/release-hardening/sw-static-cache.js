@@ -1,8 +1,11 @@
 /* step1tasks static cache: begin (appended by .github/release-hardening/postbuild.py) */
-/* Cache-first ONLY for content-hashed build files under <scope>_next/static/.
-   Pages, RSC payloads (index.txt), study media, API calls and cross-origin
-   requests are never intercepted. The cache is versioned per build, so a new
-   release always starts clean, and every failure falls back to the network. */
+/* Cache-first ONLY for content-hashed build files under <scope>_next/static/,
+   plus the three UI-layer files under <scope>enhance/ when requested with their
+   content-hash version (?v=<10 hex>, written by postbuild.py), so a changed file
+   always has a new URL. Pages, RSC payloads (index.txt), study media, API calls
+   and cross-origin requests are never intercepted. The cache is versioned per
+   build, so a new release always starts clean, and every failure falls back to
+   the network. */
 (() => {
   const PREFIX = 'step1tasks-static-';
   const VERSION = '__STEP1_CACHE_VERSION__';
@@ -10,15 +13,21 @@
   const CACHE = PREFIX + VERSION;
   const MAX_ENTRIES = 400;
   let STATIC_PATH = '/usmle-study-site/_next/static/';
+  let LAYER_PATH = '/usmle-study-site/enhance/';
   try { STATIC_PATH = new URL('_next/static/', self.registration.scope).pathname; } catch (_) {}
+  try { LAYER_PATH = new URL('enhance/', self.registration.scope).pathname; } catch (_) {}
   const HASHED = /^(?:chunks\/[\w\-./%\[\]]*[-.][0-9a-f]{8,}\.js|css\/[0-9a-f]{8,}\.css|media\/[\w\-.]+\.[0-9a-f]{8,}\.(?:svg|webp|png|jpe?g|gif|avif|woff2?)|[\w-]{8,}\/_(?:buildManifest|ssgManifest)\.js)$/;
+  const LAYER = /^(?:ui\.css|ui\.js|guard\.js)$/;
+  const LAYER_VERSION = /^\?v=[0-9a-f]{10}$/;
   const TYPES = [[/\.js$/, /javascript/], [/\.css$/, /text\/css/], [/\.(?:svg|webp|png|jpe?g|gif|avif)$/, /^image\//], [/\.woff2?$/, /font|octet-stream/]];
 
   function eligible(request) {
     try {
       if (request.method !== 'GET' || request.mode === 'navigate' || request.headers.has('range')) return false;
       const url = new URL(request.url);
-      if (url.origin !== self.location.origin || url.search || !url.pathname.startsWith(STATIC_PATH)) return false;
+      if (url.origin !== self.location.origin) return false;
+      if (url.pathname.startsWith(LAYER_PATH)) return LAYER_VERSION.test(url.search) && LAYER.test(url.pathname.slice(LAYER_PATH.length));
+      if (url.search || !url.pathname.startsWith(STATIC_PATH)) return false;
       return HASHED.test(url.pathname.slice(STATIC_PATH.length));
     } catch (_) { return false; }
   }
@@ -46,15 +55,20 @@
   });
   if (!ENABLED) return;
 
-  // Chrome 123+: requests outside _next/static/ skip the worker entirely, so the
-  // fetch handler adds no start-up delay to page navigations.
+  // Chrome 123+: requests outside _next/static/ and enhance/ skip the worker
+  // entirely, so the fetch handler adds no start-up delay to page navigations.
+  // Simpler rules are tried in turn if a browser rejects a condition type.
   self.addEventListener('install', event => {
     if (typeof event.addRoutes !== 'function' || typeof URLPattern !== 'function') return;
     event.waitUntil((async () => {
-      try {
-        await event.addRoutes([{ condition: { not: { urlPattern: new URLPattern({ pathname: STATIC_PATH + '*' }) } }, source: 'network' }]);
-      } catch (_) {
-        try { await event.addRoutes([{ condition: { requestMode: 'navigate' }, source: 'network' }]); } catch (__) {}
+      const under = path => ({ urlPattern: new URLPattern({ pathname: path + '*' }) });
+      const conditions = [
+        () => ({ not: { or: [under(STATIC_PATH), under(LAYER_PATH)] } }),
+        () => ({ not: under(STATIC_PATH) }),
+        () => ({ requestMode: 'navigate' }),
+      ];
+      for (const condition of conditions) {
+        try { await event.addRoutes([{ condition: condition(), source: 'network' }]); return; } catch (_) {}
       }
     })());
   });

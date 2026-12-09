@@ -115,18 +115,20 @@ html[data-step1-shield] :is(${PROTECTED}){opacity:0!important;filter:blur(32px)!
   });
 
   // Faster repeat visits: register the site's service worker (the same script
-  // and scope the focus-timer alerts use) so content-hashed build files are
-  // served from a local cache. Runs after load, when the browser is idle, and
-  // never asks for notification permission.
+  // and scope the focus-timer alerts use) so content-hashed build files and the
+  // versioned UI-layer files are served from a local cache. Runs after load,
+  // when the browser is idle, and never asks for notification permission.
   function registerStaticCache() {
     if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
     if (location.pathname.indexOf('/usmle-study-site/admin-dashboard/') === 0) return;
     const prefix = location.origin + '/usmle-study-site/_next/static/';
+    const layer = location.origin + '/usmle-study-site/enhance/';
     navigator.serviceWorker.register('/usmle-study-site/focus-timer-sw.js', { scope: '/usmle-study-site/' })
       .then(() => navigator.serviceWorker.ready)
       .then(registration => {
         const urls = performance.getEntriesByType('resource').map(entry => entry.name)
-          .filter(url => url.indexOf(prefix) === 0 && url.indexOf('?') < 0);
+          .filter(url => (url.indexOf(prefix) === 0 && url.indexOf('?') < 0) ||
+            (url.indexOf(layer) === 0 && /^[a-z.]+\?v=[0-9a-f]{10}$/.test(url.slice(layer.length))));
         if (registration.active && urls.length) registration.active.postMessage({ type: 'step1tasks-cache-warm', urls });
       })
       .catch(() => {});
