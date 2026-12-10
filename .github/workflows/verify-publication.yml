@@ -69,9 +69,12 @@ jobs:
           base='https://ahmadatyat.github.io/usmle-study-site/'
           with sync_playwright() as p:
             browser=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+            # Both shell layouts from Settings > Appearance > Layout: the sidebar header (default,
+            # no stored value) and the full-width bar, where the rail starts under the bar.
             for theme in ['dark','light']:
+             for layout in ['sidebar','topbar']:
               context=browser.new_context(viewport={'width':1910,'height':954},reduced_motion='reduce')
-              context.add_init_script(f"localStorage.setItem('studywell-sidebar-collapsed','1');localStorage.setItem('studywell-theme','{theme}')")
+              context.add_init_script(f"localStorage.setItem('studywell-sidebar-collapsed','1');localStorage.setItem('studywell-theme','{theme}');localStorage.setItem('studywell-shell-layout','{layout}')")
               context.route('**/auth/v1/**',lambda route:route.abort())
               context.route('**/rest/v1/**',lambda route:route.abort())
               page=context.new_page()
@@ -80,9 +83,10 @@ jobs:
                 expect(page.locator('[data-study-shell]')).to_be_visible(timeout=30000)
                 for width in [801,1024,1440,1910]:
                   page.set_viewport_size({'width':width,'height':954})
-                  data=page.locator('[data-study-shell]').evaluate('e=>{const s=e.querySelector("#study-sidebar").getBoundingClientRect(),m=e.querySelector("#main-content").getBoundingClientRect();return {sidebar:s.width,right:s.right,main:m.x,width:m.width}}')
-                  assert data['sidebar']==68 and data['main']>data['right'] and data['width']>width*.5,(theme,route,width,data)
+                  data=page.locator('[data-study-shell]').evaluate('e=>{const s=e.querySelector("#study-sidebar").getBoundingClientRect(),m=e.querySelector("#main-content").getBoundingClientRect(),b=e.querySelector("[data-workspace-toolbar]").getBoundingClientRect();return {sidebar:s.width,right:s.right,top:s.top,main:m.x,width:m.width,bar:b.height}}')
+                  assert data['sidebar']==68 and data['main']>data['right'] and data['width']>width*.5,(theme,layout,route,width,data)
+                  assert abs(data['top']-(data['bar'] if layout=='topbar' else 0))<1,(theme,layout,route,width,data)
               context.close()
             browser.close()
-          print('Verified live sidebar layout in both themes, four routes and four desktop widths.')
+          print('Verified live sidebar layout in both themes, both shell layouts, four routes and four desktop widths.')
           PY

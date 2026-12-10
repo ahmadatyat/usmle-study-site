@@ -1,0 +1,26 @@
+/* Payments > Payment review. Scoped to #payments-admin; built on the console's --id-* tokens. */
+#payments-admin .pay-status { display: grid; gap: 4px; margin-block-end: 18px; }
+#payments-admin .pay-status p { margin: 0; }
+#payments-admin .pay-status .pill { justify-self: start; }
+#payments-admin .pay-section { display: grid; gap: 12px; padding-block: 18px; border-block-start: 1px solid var(--id-divider); }
+#payments-admin .pay-section > h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+#payments-admin .pay-count { min-inline-size: 24px; padding: 1px 8px; border-radius: 999px; background: var(--id-well); font-size: 13px; text-align: center; }
+#payments-admin .pay-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--id-hairline); border-radius: var(--id-radius-md); background: var(--id-raised); box-shadow: var(--id-inset); }
+#payments-admin .pay-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+#payments-admin .pay-card-head p { margin: 0; }
+#payments-admin .pay-amount { font-size: 28px; font-weight: 650; letter-spacing: -.02em; color: var(--id-ink); }
+#payments-admin .pay-mono { font-family: var(--lux-font-mono, ui-monospace, monospace); letter-spacing: .04em; }
+#payments-admin .pay-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 16px; margin: 0; }
+#payments-admin .pay-fields dd { margin: 2px 0 0; color: var(--id-ink); overflow-wrap: anywhere; }
+#payments-admin .pay-checks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+#payments-admin .pay-dupes ul { margin: 6px 0 0; padding-inline-start: 18px; }
+#payments-admin .pay-receipt img { display: block; max-inline-size: min(100%, 420px); max-block-size: 70vh; border-radius: var(--id-radius-sm); border: 1px solid var(--id-hairline); }
+#payments-admin .pay-decide { display: grid; gap: 10px; padding-block-start: 12px; border-block-start: 1px solid var(--id-divider); }
+#payments-admin .pay-inline { display: inline-grid; gap: 4px; font-size: 13px; color: var(--id-ink-2); }
+#payments-admin .pay-reject { display: grid; gap: 10px; max-inline-size: 460px; }
+#payments-admin .pay-reject label { display: grid; gap: 4px; font-size: 13px; }
+#payments-admin .pay-switch { display: flex; align-items: center; gap: 10px; min-block-size: 44px; }
+#payments-admin .form label:not(.pay-switch) { display: grid; gap: 4px; font-size: 13px; color: var(--id-ink-2); }
+#payments-admin .pay-table input:not([type="checkbox"]) { inline-size: 100%; min-inline-size: 70px; }
+#payments-admin .pay-table td, #payments-admin .pay-table th { padding: 6px 8px; text-align: start; vertical-align: middle; }
+#payments-admin p.small[role="status"]:empty, #payments-admin span[role="status"]:empty { display: none; }
