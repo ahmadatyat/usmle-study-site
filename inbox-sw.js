@@ -1,7 +1,9 @@
-/* step1tasks inbox notifications. Push and notification clicks only:
-   no fetch handler, no cache, no offline copy of any page. Registered with
-   the scope "<site>/inbox/" by src/lib/inbox-push.ts. */
+/* step1tasks inbox notifications: push and notification clicks, plus the
+   build-file cache in script-cache.js (pages under /inbox/ are controlled by this
+   worker, not the root one). No page or data cache. Registered with the scope
+   "<site>/inbox/" by src/lib/inbox-push.ts. */
 'use strict';
+importScripts('script-cache.js');
 
 const databaseName = 'step1tasks-inbox-push';
 // The site root is the parent of this worker's scope ("<site>/inbox/").

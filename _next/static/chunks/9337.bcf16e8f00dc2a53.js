@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[9337],{29337:(e,t,n)=>{n.r(t),n.d(t,{default:()=>a});var s=n(47306),l=n(9743),r=n(39760);function a(){return(0,s.jsx)(l.AppShell,{activeRoute:"settings",title:"Telegram",onboarding:!1,children:(0,s.jsx)(r.TelegramSettings,{})})}}}]);

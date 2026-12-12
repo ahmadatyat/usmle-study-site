@@ -1,4 +1,7 @@
-/* Timer alerts only. No fetch interception or offline-review cache. */
+/* Timer alerts, plus the build-file cache in script-cache.js. Registered for every visitor
+   once the page is idle (src/lib/focus-notifications.ts); push only after the user enables alerts.
+   No page, data or offline-review cache. */
+importScripts('script-cache.js');
 const databaseName = 'studywell-focus-alerts';
 function database() {
   return new Promise((resolve, reject) => {
