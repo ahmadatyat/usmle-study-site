@@ -21,6 +21,7 @@
     'People': 'الأشخاص',
     'Access': 'الوصول',
     'Payments': 'المدفوعات',
+    'Waitlist': 'قائمة الانتظار',
     'Content': 'المحتوى',
     'Messages': 'الرسائل',
     'System': 'النظام',

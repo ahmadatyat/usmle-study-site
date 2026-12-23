@@ -11,9 +11,9 @@
   const OWNER_DIGEST = 'b95561ad50deedb738cb3a9f3f95dc0bf75219d5c23dae79fd5986dd8ff393fa';
   const AUTH_KEY = 'studywell-owner-console-auth-v1';
   const CACHE_KEY = 'step1tasks-owner-console-cache-v1';
-  const SECTIONS = ['overview', 'people', 'access', 'payments', 'content', 'messages', 'system'];
-  const ANCHORS = { 'bookshop-admin': 'content', 'videos-admin': 'content', 'telegram-admin': 'messages', 'updates-admin': 'messages', 'payments-admin': 'payments' };
-  const TITLES = { overview: 'Overview', people: 'People', access: 'Access', payments: 'Payments', content: 'Content', messages: 'Messages', system: 'System' };
+  const SECTIONS = ['overview', 'people', 'access', 'waitlist', 'payments', 'content', 'messages', 'system'];
+  const ANCHORS = { 'bookshop-admin': 'content', 'videos-admin': 'content', 'telegram-admin': 'messages', 'updates-admin': 'messages', 'payments-admin': 'payments', 'waitlist-admin': 'waitlist' };
+  const TITLES = { overview: 'Overview', people: 'People', access: 'Access', waitlist: 'Waitlist', payments: 'Payments', content: 'Content', messages: 'Messages', system: 'System' };
   const STEP1_FEATURES = ['planning', 'resources', 'exams', 'flashcards', 'avatar', 'team'];
   const FEATURE_NAMES = { planning: 'Planning', resources: 'Resources', exams: 'Exams', flashcards: 'Flashcards', avatar: 'Avatar', team: 'Team and focus', step2: 'Step 2 CK' };
   const FAMILY_NAMES = { tasks: 'Tasks', focus: 'Focus sessions', questions: 'Question bank', flashcards: 'Flashcards', videos: 'Lesson videos', book: 'Book reader', plan: 'Study plan', search: 'Search', team: 'Study teams' };
@@ -32,7 +32,7 @@
     client: null, version: 0, user: null, ready: false, signingOut: false, wasSignedIn: false,
     days: 30, section: 'overview', report: null, reportState: 'idle', overview: null, services: null,
     access: null, people: { query: '', offset: 0, limit: 25, total: 0, loaded: false, selected: null, version: 0 },
-    personRequest: null, lastLoad: 0, mounted: { payments: false, updates: false },
+    personRequest: null, lastLoad: 0, mounted: { payments: false, updates: false, waitlist: false },
     // Edge Function answers this console saw itself: name -> { ok, at, error }.
     health: {},
   };
@@ -184,7 +184,7 @@
     return { section: 'overview', anchor: null };
   }
   function showSection(section, anchor) {
-    if (section === 'payments' && !state.mounted.payments && state.ready) section = 'overview';
+    if ((section === 'payments' || section === 'waitlist') && !state.mounted[section] && state.ready) section = 'overview';
     state.section = section;
     root.dataset.section = section;
     byId('view-title').textContent = t(TITLES[section]);
@@ -266,12 +266,16 @@
   function unmountModules() {
     if (state.mounted.payments) { try { window.Step1AdminPayments?.unmount(); } catch { /* Module owns its errors. */ } }
     if (state.mounted.updates) { try { window.Step1AdminUpdates?.unmount(); } catch { /* Module owns its errors. */ } }
+    if (state.mounted.waitlist) { try { window.Step1AdminWaitlist?.unmount(); } catch { /* Module owns its errors. */ } }
     state.mounted.payments = false;
     state.mounted.updates = false;
+    state.mounted.waitlist = false;
     byId('payments-admin').replaceChildren();
     byId('updates-admin').replaceChildren();
     byId('updates-admin').hidden = true;
+    byId('waitlist-admin').replaceChildren();
     byId('nav-payments').hidden = true;
+    byId('nav-waitlist').hidden = true;
   }
   function showLogin(note) {
     clearData();
@@ -1480,6 +1484,13 @@
         state.mounted.payments = true;
         byId('nav-payments').hidden = false;
       }
+    }
+    // Off until Ahmad says yes: waitlist.js then defines nothing, and the link stays hidden (order 34, Part B).
+    const waitlist = window.Step1AdminWaitlist;
+    if (waitlist && typeof waitlist.mount === 'function') {
+      waitlist.mount(byId('waitlist-admin'), state.client);
+      state.mounted.waitlist = true;
+      byId('nav-waitlist').hidden = false;
     }
     const updates = window.Step1AdminUpdates;
     if (updates && typeof updates.mount === 'function') {

@@ -21,6 +21,7 @@
   <!-- Optional modules from other packages (CONTRACTS.md 3 and 4). Until they
        ship these requests 404 and their sections stay hidden. -->
   <script src="./payments.js" defer></script>
+  <script src="./waitlist.js" defer></script>
   <script src="./inbox-updates.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
@@ -77,6 +78,7 @@
         <a href="#overview" data-section="overview"><svg aria-hidden="true"><use href="#i-overview"/></svg><span data-i18n>Overview</span><span class="count" id="nav-attention" hidden></span></a>
         <a href="#people" data-section="people"><svg aria-hidden="true"><use href="#i-people"/></svg><span data-i18n>People</span></a>
         <a href="#access" data-section="access"><svg aria-hidden="true"><use href="#i-access"/></svg><span data-i18n>Access</span></a>
+        <a href="#waitlist" data-section="waitlist" hidden id="nav-waitlist"><svg aria-hidden="true"><use href="#i-people"/></svg><span data-i18n>Waitlist</span></a>
         <a href="#payments" data-section="payments" hidden id="nav-payments"><svg aria-hidden="true"><use href="#i-payments"/></svg><span data-i18n>Payments</span></a>
         <a href="#content" data-section="content"><svg aria-hidden="true"><use href="#i-content"/></svg><span data-i18n>Content</span><span class="count" id="nav-orders" hidden></span></a>
         <a href="#messages" data-section="messages"><svg aria-hidden="true"><use href="#i-messages"/></svg><span data-i18n>Messages</span></a>
@@ -201,6 +203,11 @@
             <div class="table-wrap"><table class="data cards"><thead><tr><th scope="col" data-i18n>Account</th><th scope="col" data-i18n>Code</th><th scope="col" data-i18n>Features</th><th scope="col" data-i18n>Access</th><th scope="col"><span class="visually-hidden" data-i18n>Action</span></th></tr></thead><tbody id="grants"></tbody></table></div>
           </div>
         </section>
+      </section>
+
+      <!-- Waitlist: mount point for waitlist.js; empty and hidden while that is off -->
+      <section class="view" data-panel="waitlist" aria-labelledby="view-title">
+        <section id="waitlist-admin" class="panel module" aria-label="Waitlist" data-i18n-label="Waitlist"></section>
       </section>
 
       <!-- Payments: mount point for payments.js (CONTRACTS.md section 3) -->

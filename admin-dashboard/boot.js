@@ -33,8 +33,8 @@
   } catch {
     /* Nothing remembered: the stylesheet's typical counts apply. */
   }
-  const sections = ['overview', 'people', 'access', 'payments', 'content', 'messages', 'system'];
-  const anchors = { 'bookshop-admin': 'content', 'videos-admin': 'content', 'telegram-admin': 'messages', 'updates-admin': 'messages', 'payments-admin': 'payments' };
+  const sections = ['overview', 'people', 'access', 'waitlist', 'payments', 'content', 'messages', 'system'];
+  const anchors = { 'bookshop-admin': 'content', 'videos-admin': 'content', 'telegram-admin': 'messages', 'updates-admin': 'messages', 'payments-admin': 'payments', 'waitlist-admin': 'waitlist' };
   const hash = location.hash.slice(1);
   root.dataset.section = sections.includes(hash) ? hash : anchors[hash] || 'overview';
 })();

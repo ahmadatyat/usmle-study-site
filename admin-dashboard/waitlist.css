@@ -1,0 +1,15 @@
+/* Waitlist. Scoped to #waitlist-admin; built on the console's --id-* tokens. Loaded by waitlist.js only when that is on. */
+#waitlist-admin { display: grid; gap: 16px; }
+#waitlist-admin .wait-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 12px; margin: 0; }
+#waitlist-admin .wait-counts dd { margin: 2px 0 0; font-size: 26px; font-weight: 650; letter-spacing: -.02em; color: var(--id-ink); }
+#waitlist-admin .wait-tools { display: grid; gap: 12px; padding-block: 16px; border-block: 1px solid var(--id-divider); }
+#waitlist-admin .wait-tools p { margin: 0; }
+#waitlist-admin .wait-days { display: inline-grid; gap: 4px; font-size: 13px; color: var(--id-ink-2); }
+#waitlist-admin .wait-days input { inline-size: 120px; }
+#waitlist-admin .form-actions { align-items: end; flex-wrap: wrap; }
+#waitlist-admin .wait-batch { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--id-hairline); border-radius: var(--id-radius-md); background: var(--id-raised); box-shadow: var(--id-inset); }
+#waitlist-admin .wait-batch :is(h3, p) { margin: 0; }
+#waitlist-admin .wait-code { font-family: var(--lux-font-mono, ui-monospace, monospace); font-size: 24px; letter-spacing: .04em; user-select: all; overflow-wrap: anywhere; }
+#waitlist-admin .wait-emails { overflow-wrap: anywhere; user-select: all; color: var(--id-ink-2); text-align: start; }
+#waitlist-admin [data-wait-message]:empty { display: none; }
+#waitlist-admin input[type="checkbox"] { inline-size: 20px; block-size: 20px; }
