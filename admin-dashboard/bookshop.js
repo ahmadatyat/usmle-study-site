@@ -316,11 +316,14 @@
       const line = status(actions, key);
       form.onsubmit = e => {
         e.preventDefault();
+        // Only spaces is no title: the field itself says so.
+        titleInput.value = titleInput.value.trim();
+        if (!titleInput.reportValidity()) return;
         const data = new FormData(form);
         const included = data.getAll('books');
         if (bundle && included.length < 2) { line.textContent = T('Choose at least two books.'); return; }
         if (data.has('active') && !priceInput.value) { line.textContent = T('Enter a price before enabling orders.'); return; }
-        const patch = { title: titleInput.value.trim(), description: description.value.trim(), book_ids: included, price_jd: priceInput.value ? Number(priceInput.value) : null, active: data.has('active') };
+        const patch = { title: titleInput.value, description: description.value.trim(), book_ids: included, price_jd: priceInput.value ? Number(priceInput.value) : null, active: data.has('active') };
         if (item) {
           void save(form, line, key, 'Changes saved.', () => client.from('bookshop_catalog').update(patch).eq('id', item.id).select('id').single());
         } else {

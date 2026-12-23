@@ -104,6 +104,11 @@
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!client || pending) return;
+    // Only spaces is empty: the field itself says so, before anything is asked or sent.
+    for (const field of [el('telegram-title'), el('telegram-text')]) {
+      field.value = field.value.trim();
+      if (!field.reportValidity()) return;
+    }
     const current = version;
     const target = el('telegram-audience').value;
     const body = {

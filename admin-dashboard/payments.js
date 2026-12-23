@@ -259,9 +259,9 @@
       const status = h('span', { class: 'small', role: 'status' });
       const save = h('button', { class: 'btn btn--small', type: 'button', text: T('Save') });
       const row = h('tr', {},
-        h('td', {}, input('label', p.label, { label: 'Label', maxlength: 60 })),
-        h('td', {}, input('amount', p.amount, { label: 'Price (JD)', type: 'number', min: 1, step: '0.01', class: 'num' })),
-        h('td', {}, input('days', p.days, { label: 'Days', type: 'number', min: 1, max: 400, class: 'num' })),
+        h('td', {}, input('label', p.label, { label: 'Label', required: true, maxlength: 60 })),
+        h('td', {}, input('amount', p.amount, { label: 'Price (JD)', type: 'number', required: true, min: 1, max: 500, step: '0.01', class: 'num' })),
+        h('td', {}, input('days', p.days, { label: 'Days', type: 'number', required: true, min: 1, max: 400, class: 'num' })),
         h('td', {}, input('maxSales', p.maxSales, { label: 'Limit', type: 'number', min: 0, class: 'num' })),
         h('td', { class: 'num', text: String(p.sold) }),
         h('td', {}, input('dodoProductId', p.dodoProductId, { label: 'Dodo product', maxlength: 80, dir: 'ltr' })),
@@ -269,7 +269,11 @@
         h('td', {}, save, ' ', status));
       save.addEventListener('click', async () => {
         const get = name => row.querySelector(`[name="${name}"]`);
-        const patch = { label: get('label').value.trim(), amount: Number(get('amount').value), days: Number(get('days').value),
+        // The database's own limits are on the fields: the first wrong one says what is wrong.
+        status.textContent = '';
+        get('label').value = get('label').value.trim();
+        if ([...row.querySelectorAll('input')].some(field => !field.reportValidity())) return;
+        const patch = { label: get('label').value, amount: Number(get('amount').value), days: Number(get('days').value),
           maxSales: Number(get('maxSales').value || 0), dodoProductId: get('dodoProductId').value.trim(), active: get('active').checked };
         setBusy(save, true);
         try { await rpc('billing_admin_price', { p_pass: p.pass, p_patch: patch }); status.textContent = T('Saved'); }
