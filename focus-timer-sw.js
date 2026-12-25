@@ -1,6 +1,6 @@
 /* Timer alerts, plus the build-file cache in script-cache.js. Registered for every visitor
    once the page is idle (src/lib/focus-notifications.ts); push only after the user enables alerts.
-   Also caches versioned First Aid book page images; no HTML, data or offline-review cache. */
+   Also caches page HTML and versioned First Aid book page images; no data or offline-review cache. */
 importScripts('script-cache.js');
 const databaseName = 'studywell-focus-alerts';
 function database() {

@@ -1,6 +1,6 @@
 /* step1tasks inbox notifications: push and notification clicks, plus the
-   build-file cache in script-cache.js (pages under /inbox/ are controlled by this
-   worker, not the root one). No page or data cache. Registered with the scope
+   build-file and page cache in script-cache.js (pages under /inbox/ are controlled by this
+   worker, not the root one). No data cache. Registered with the scope
    "<site>/inbox/" by src/lib/inbox-push.ts. */
 'use strict';
 importScripts('script-cache.js');
