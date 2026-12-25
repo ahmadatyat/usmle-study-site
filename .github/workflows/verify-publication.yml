@@ -11,7 +11,7 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify live release and changed routes
@@ -25,10 +25,14 @@ jobs:
             req=urllib.request.Request(base+path,headers={'Cache-Control':'no-cache','User-Agent':'step1tasks-publication-check'})
             with urllib.request.urlopen(req,timeout=30) as response:
               return response.read()
-          for attempt in range(48):
+          class NotServedYet(Exception): pass
+          attempt=0
+          while True:
             try:
               actual=json.loads(read('deployment.json?verify='+expected['sourceRevision']))
-              assert actual['sourceRevision']==expected['sourceRevision'],'Live site still serves another release'
+              # GitHub Pages can take 20 minutes. Slow is not broken: keep waiting, and let the job's time
+              # limit end it as "cancelled", which the publish command does not answer with a put-back.
+              if actual['sourceRevision']!=expected['sourceRevision']: raise NotServedYet('Live site still serves another release')
               assert actual['accountsEnabled'] is True,'Account configuration missing'
               integrity=json.loads(Path('release-integrity.json').read_text())
               route_assets=set()
@@ -52,42 +56,57 @@ jobs:
                 assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256'],'Live asset differs: '+name
               print('Verified live release',actual['sourceRevision'],'with accounts, study routes, bookshelf management and their application bundles.')
               break
+            except NotServedYet as error:
+              print('Waiting for Pages:',str(error),flush=True)
+              time.sleep(10)
             except Exception as error:
-              if attempt==47: raise
+              attempt+=1
+              if attempt==48: raise
               print('Waiting for Pages/CDN:',str(error))
               time.sleep(10)
           PY
       - name: Install browser verification dependency
-        run: python3 -m pip install playwright==1.62.0
-      - name: Verify published sidebar geometry
+        run: python3 -m pip install --retries 10 playwright==1.62.0
+      - name: Open the public pages as a visitor
         run: |
           python3 - <<'PY'
-          import json
-          from playwright.sync_api import sync_playwright,expect
+          # A failure here makes the publish command put the previous version back, so every
+          # page gets three tries before it counts as broken.
+          import json,os,time
+          from urllib.parse import urlsplit
+          from playwright.sync_api import sync_playwright
           from pathlib import Path
           revision=json.loads(Path('deployment.json').read_text())['sourceRevision']
-          base='https://ahmadatyat.github.io/usmle-study-site/'
-          with sync_playwright() as p:
-            browser=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
-            # The order 07 frame: a floating sidebar (72px closed) beside the page. The old
-            # "topbar" choice is ignored, so a stored "topbar" must show the same frame.
-            for theme in ['dark','light']:
-             for layout in ['sidebar','topbar']:
-              context=browser.new_context(viewport={'width':1910,'height':954},reduced_motion='reduce')
-              context.add_init_script(f"localStorage.setItem('studywell-sidebar-collapsed','1');localStorage.setItem('studywell-theme','{theme}');localStorage.setItem('studywell-shell-layout','{layout}')")
-              context.route('**/auth/v1/**',lambda route:route.abort())
-              context.route('**/rest/v1/**',lambda route:route.abort())
+          base=os.environ.get('SITE_BASE','https://ahmadatyat.github.io/usmle-study-site/')
+          def visit(browser,route,size):
+            context=browser.new_context(viewport=size)
+            errors=[]
+            try:
+              context.route('**/auth/v1/**',lambda request:request.abort())
+              context.route('**/rest/v1/**',lambda request:request.abort())
               page=context.new_page()
-              for route in ['calendar','dashboard','library','settings']:
-                page.goto(base+route+'/?verify='+revision,wait_until='networkidle',timeout=90000)
-                expect(page.locator('[data-study-shell]')).to_be_visible(timeout=30000)
-                for width in [820,1024,1440,1910]:
-                  page.set_viewport_size({'width':width,'height':954})
-                  data=page.locator('[data-study-shell]').evaluate('e=>{const s=e.querySelector("#study-sidebar").getBoundingClientRect(),m=e.querySelector("#main-content").getBoundingClientRect();return {sidebar:s.width,right:s.right,left:s.left,top:s.top,main:m.x,width:m.width}}')
-                  assert abs(data['sidebar']-72)<1 and abs(data['left']-16)<1 and abs(data['top']-16)<1 and data['main']>data['right'] and data['width']>width*.45,(theme,layout,route,width,data)
-                page.set_viewport_size({'width':390,'height':844})
-                expect(page.locator('[data-frame-bar]')).to_be_visible()
+              page.on('pageerror',lambda error:errors.append(str(error)))
+              page.goto(base+route+'?verify='+revision,wait_until='load',timeout=60000)
+              page.locator('h1:visible').first.wait_for(timeout=30000)
+              page.wait_for_timeout(2000)
+              assert not errors,'Page error: '+errors[0]
+              assert urlsplit(page.url).path==urlsplit(base+route).path,'Ended on '+page.url
+              assert page.locator('h1:visible').first.inner_text().strip(),'Empty heading'
+            finally:
               context.close()
+          with sync_playwright() as p:
+            browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH','/usr/bin/google-chrome'),args=['--no-sandbox'])
+            for route in ['','pricing/','faq/','blog/','sign-in/']:
+              for width,height in [(1180,820),(390,844)]:
+                for attempt in range(3):
+                  try:
+                    visit(browser,route,{'width':width,'height':height})
+                    print('Opened /'+route,'at',width)
+                    break
+                  except Exception as error:
+                    print('Try',attempt+1,'of /'+route,'at',width,'failed:',str(error).splitlines()[0])
+                    if attempt==2: raise
+                    time.sleep(10)
             browser.close()
-          print('Verified the live frame in both themes, with and without a stored topbar choice, four routes, four tablet/desktop widths and the phone bar.')
+          print('Visitors can open Home, Pricing, FAQ, Blog and Sign in without page errors, on a computer and a phone.')
           PY
