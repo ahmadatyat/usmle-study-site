@@ -3,9 +3,9 @@
    the owner copies the emails and the code. Its words are here, in English and Arabic. */
 (() => {
   'use strict';
-  // THE SWITCH. The same as `waitlistForm` in next.config.ts: false until Ahmad says yes to the database file, the function and
-  // the Privacy line. While it is false this file does nothing: the console shows no Waitlist and calls nothing.
-  const WAITLIST_ON = false;
+  // THE SWITCH. The same as `waitlistForm` in next.config.ts. ON since 2026-12-26; it needs the database file and the function.
+  // When it is false this file does nothing: the console shows no Waitlist and calls nothing.
+  const WAITLIST_ON = true;
   if (!WAITLIST_ON) return;
 
   const I = window.Step1AdminI18n || { t: text => text };

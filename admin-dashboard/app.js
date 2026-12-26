@@ -1485,7 +1485,7 @@
         byId('nav-payments').hidden = false;
       }
     }
-    // Off until Ahmad says yes: waitlist.js then defines nothing, and the link stays hidden (order 34, Part B).
+    // With its switch off, waitlist.js defines nothing, and the link stays hidden (order 34, Part B).
     const waitlist = window.Step1AdminWaitlist;
     if (waitlist && typeof waitlist.mount === 'function') {
       waitlist.mount(byId('waitlist-admin'), state.client);
