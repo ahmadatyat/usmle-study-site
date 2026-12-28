@@ -65,14 +65,18 @@ async function trimScripts(cache) {
 
 async function cachedFile(request, name, limit) {
   try {
-    const cache = await caches.open(name);
-    const hit = await cache.match(request);
+    // A warm reload reads dozens of files. Match in the named cache in one round trip.
+    const hit = await caches.match(request, { cacheName: name });
     if (hit) return hit;
     const response = await fetch(request);
     // A release removed this file: the pages kept here are from before it.
     if (response.status === 404 && name === scriptCacheName) caches.delete(pageCacheName).catch(() => undefined);
     if (response.ok && response.type === 'basic') {
-      cache.put(request, response.clone()).then(() => name === scriptCacheName ? trimScripts(cache) : trimCache(cache, limit)).catch(() => undefined);
+      const copy = response.clone();
+      caches.open(name).then(async cache => {
+        await cache.put(request, copy);
+        return name === scriptCacheName ? trimScripts(cache) : trimCache(cache, limit);
+      }).catch(() => undefined);
     }
     return response;
   } catch {
@@ -93,7 +97,7 @@ const filesOf = page => JSON.parse(page.headers.get('x-files') || '[]');
 
 /** The device's copy, if it is fresh enough and none of its files is missing. */
 async function cachedPage(key) {
-  const page = await (await caches.open(pageCacheName)).match(key);
+  const page = await caches.match(key, { cacheName: pageCacheName });
   if (!page) return null;
   const age = Date.now() - Number(page.headers.get('x-stored-at')), files = filesOf(page);
   if (!(age >= 0 && age < pageMaxAge) || !files.length) return null;
