@@ -83,7 +83,8 @@ self.addEventListener('push', event => {
         || !Number.isFinite(data.expiresAt) || data.expiresAt < Date.now()) return;
     let target;
     try { target = new URL(String(data.url || 'inbox/'), siteRoot); } catch { return; }
-    if (!insideSite(target)) return;
+    // The server names one address for every student. A device on the site's other address opens its own inbox.
+    if (!insideSite(target)) target = new URL('inbox/', siteRoot);
     if (!await claim(data.userId, data.id)) return;
     await self.registration.showNotification(String(data.title || 'step1tasks').slice(0, 100), {
       body: String(data.body || '').slice(0, 240),

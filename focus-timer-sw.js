@@ -50,8 +50,10 @@ self.addEventListener('push', event => {
     let data;
     try { data = event.data?.json(); } catch { return; }
     if (!data || typeof data.id !== 'string' || typeof data.tag !== 'string' || typeof data.userId !== 'string' || !Number.isFinite(data.expiresAt) || data.expiresAt < Date.now()) return;
-    const target = new URL(data.url, self.registration.scope), scope = new URL(self.registration.scope);
-    if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) return;
+    const scope = new URL(self.registration.scope);
+    let target = new URL(data.url, scope);
+    // The server names one address for every student. A device on the site's other address opens its own timer.
+    if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) target = new URL('dashboard/#focus-timer', scope);
     if (!await claimNotification(data.userId, data.id)) return;
     await self.registration.showNotification(String(data.title).slice(0, 100), { body: String(data.body).slice(0, 250), tag: data.tag, icon: new URL('studywell-icon.svg', self.registration.scope).href, data: { url: target.href }, renotify: false });
   })());
