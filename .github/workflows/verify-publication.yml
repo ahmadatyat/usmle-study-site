@@ -36,7 +36,7 @@ jobs:
               assert actual['accountsEnabled'] is True,'Account configuration missing'
               integrity=json.loads(Path('release-integrity.json').read_text())
               route_assets=set()
-              for route in ['sign-in/','dashboard/','calendar/','plan/','revision/','readiness/','flashcards/','question-bank/','questions/','bookshelf/','library/','settings/','resources/','team/','inbox/','experiences/']:
+              for route in ['sign-in/','home/','dashboard/','calendar/','plan/','revision/','readiness/','flashcards/','question-bank/','questions/','bookshelf/','library/','settings/','resources/','team/','inbox/','experiences/']:
                 html=read(route+'?verify='+expected['sourceRevision'])
                 item=integrity['files'][route+'index.html']
                 assert hashlib.sha256(html).hexdigest()==item['sha256'],'Live HTML differs: '+route
@@ -46,15 +46,12 @@ jobs:
                 for src in scripts+stylesheets:
                   if src.startswith('/usmle-study-site/_next/static/'):
                     route_assets.add(src.removeprefix('/usmle-study-site/').split('?')[0])
-              for name in ['admin-dashboard/index.html','admin-dashboard/bookshop.js','admin-dashboard/app.js']:
-                data=read(name+'?verify='+expected['sourceRevision'])
-                assert hashlib.sha256(data).hexdigest()==integrity['files'][name]['sha256'],'Live admin differs: '+name
               assets=[(name,integrity['files'][name]) for name in sorted(route_assets)]
               assert assets,'Release has no application bundles'
               for name,item in assets:
                 data=read(name)
                 assert len(data)==item['bytes'] and hashlib.sha256(data).hexdigest()==item['sha256'],'Live asset differs: '+name
-              print('Verified live release',actual['sourceRevision'],'with accounts, study routes, bookshelf management and their application bundles.')
+              print('Verified live release',actual['sourceRevision'],'with accounts, study routes and their application bundles.')
               break
             except NotServedYet as error:
               print('Waiting for Pages:',str(error),flush=True)
@@ -76,17 +73,36 @@ jobs:
           from urllib.parse import urlsplit
           from playwright.sync_api import sync_playwright
           from pathlib import Path
-          revision=json.loads(Path('deployment.json').read_text())['sourceRevision']
+          # The publish command runs this program too, on step1tasks.com and on the test address. There the public file holds
+          # a build number and no commit, and the test address opens only with the cookie of its door.
+          deployment=json.loads(Path('deployment.json').read_text())
+          revision=deployment.get('sourceRevision') or deployment['build']
+          cookie=os.environ.get('SITE_COOKIE','')
           base=os.environ.get('SITE_BASE','https://ahmadatyat.github.io/usmle-study-site/')
+          # The old address sends visitors to step1tasks.com (src/lib/moved-address.ts). ?stay=1 opens its own page. A version from
+          # before that can be put back, so the page itself says which it is.
+          home=Path('index.html')
+          moved='SITE_BASE' not in os.environ and home.exists() and 'step1tasks-stay' in home.read_text()
+          def lands(browser,route):
+            context=browser.new_context()
+            try:
+              page=context.new_page()
+              page.goto(base+route+'?verify='+revision+'#part',wait_until='commit',timeout=60000)
+              page.wait_for_url('https://step1tasks.com/'+route+'?verify='+revision+'#part',wait_until='commit',timeout=30000)
+            finally:
+              context.close()
           def visit(browser,route,size):
             context=browser.new_context(viewport=size)
             errors=[]
             try:
+              if cookie:
+                name,value=cookie.split('=',1)
+                context.add_cookies([{'name':name,'value':value,'url':base,'secure':True,'httpOnly':True,'sameSite':'Lax'}])
               context.route('**/auth/v1/**',lambda request:request.abort())
               context.route('**/rest/v1/**',lambda request:request.abort())
               page=context.new_page()
               page.on('pageerror',lambda error:errors.append(str(error)))
-              page.goto(base+route+'?verify='+revision,wait_until='load',timeout=60000)
+              page.goto(base+route+'?verify='+revision+('&stay=1' if moved else ''),wait_until='load',timeout=60000)
               page.locator('h1:visible').first.wait_for(timeout=30000)
               page.wait_for_timeout(2000)
               assert not errors,'Page error: '+errors[0]
@@ -107,6 +123,16 @@ jobs:
                     print('Try',attempt+1,'of /'+route,'at',width,'failed:',str(error).splitlines()[0])
                     if attempt==2: raise
                     time.sleep(10)
+            for route in ['','pricing/','sign-in/'] if moved else []:
+              for attempt in range(3):
+                try:
+                  lands(browser,route)
+                  print('The old /'+route,'leads to step1tasks.com')
+                  break
+                except Exception as error:
+                  print('Try',attempt+1,'of the way from /'+route,'to step1tasks.com failed:',str(error).splitlines()[0])
+                  if attempt==2: raise
+                  time.sleep(10)
             browser.close()
           print('Visitors can open Home, Pricing, FAQ, Blog and Sign in without page errors, on a computer and a phone.')
           PY

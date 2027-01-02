@@ -23,6 +23,8 @@ const pageCacheName = 'step1tasks-pages-v1';
 const pageCacheLimit = 40;
 const pageMaxAge = 24 * 60 * 60 * 1000;
 const siteRootPath = new URL('./', self.location).pathname;
+// Home moved on 2026-12-29. An old link opens the kept Home, so it still works without a network.
+const oldHomeKey = new URL('dashboard/', self.location).href, homeKey = new URL('home/', self.location).href;
 const neverCachedPages = /^(?:admin|admin-dashboard|auth|sign-in|sign-up|reset-password|forgot-password|resend-confirmation)\//;
 // Files of the pages handed out by this worker: a page still loading keeps its files after a release replaces it.
 const filesInUse = new Set();
@@ -131,13 +133,21 @@ async function renewPage(key) {
   await trimScripts(scripts);
 }
 
+/** The old address alone only leads to Home: a device that keeps it keeps Home too, or the old bookmark has nothing to open without a network. */
+async function keepHome() {
+  const pages = await caches.open(pageCacheName);
+  if (await pages.match(oldHomeKey) && !await pages.match(homeKey)) await renewPage(homeKey);
+}
+
 self.addEventListener('fetch', event => {
   const key = pageKey(event.request);
   if (key) {
-    const asked = new URL(event.request.url).searchParams.has('reload');
-    const answer = (asked ? Promise.resolve(null) : cachedPage(key).catch(() => null)).then(page => page || fetch(event.request));
+    const { search, searchParams } = new URL(event.request.url), kept = name => cachedPage(name).catch(() => null);
+    const moved = key === oldHomeKey ? kept(homeKey) : Promise.resolve(null);
+    const answer = moved.then(home => home ? Response.redirect(homeKey + search) : (searchParams.has('reload') ? null : kept(key)))
+      .then(page => page || fetch(event.request));
     event.respondWith(answer);
-    event.waitUntil(answer.then(() => renewPage(key)).catch(() => undefined));
+    event.waitUntil(answer.then(page => page.status === 302 ? undefined : renewPage(key).finally(keepHome)).catch(() => undefined));
     return;
   }
   if (cacheableScript(event.request)) event.respondWith(cachedFile(event.request, scriptCacheName, scriptCacheLimit));
@@ -148,4 +158,6 @@ self.addEventListener('activate', event => {
   event.waitUntil(caches.keys()
     .then(names => Promise.all(names.filter(name => (name.startsWith('step1tasks-scripts-') && name !== scriptCacheName) || (name.startsWith('step1tasks-book-') && name !== bookCacheName) || (name.startsWith('step1tasks-pages-') && name !== pageCacheName)).map(name => caches.delete(name))))
     .catch(() => undefined));
+  // The worker before this one may have kept the old address without Home. Not waited for: every page would wait with it.
+  keepHome().catch(() => undefined);
 });

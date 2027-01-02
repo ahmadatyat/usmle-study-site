@@ -53,7 +53,7 @@ self.addEventListener('push', event => {
     const scope = new URL(self.registration.scope);
     let target = new URL(data.url, scope);
     // The server names one address for every student. A device on the site's other address opens its own timer.
-    if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) target = new URL('dashboard/#focus-timer', scope);
+    if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) target = new URL('home/#focus-timer', scope);
     if (!await claimNotification(data.userId, data.id)) return;
     await self.registration.showNotification(String(data.title).slice(0, 100), { body: String(data.body).slice(0, 250), tag: data.tag, icon: new URL('studywell-icon.svg', self.registration.scope).href, data: { url: target.href }, renotify: false });
   })());
@@ -61,8 +61,10 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil((async () => {
-    const target = new URL(event.notification.data?.url || 'dashboard/#focus-timer', self.registration.scope), scope = new URL(self.registration.scope);
+    const target = new URL(event.notification.data?.url || 'home/#focus-timer', self.registration.scope), scope = new URL(self.registration.scope);
     if (target.origin !== scope.origin || !target.pathname.startsWith(scope.pathname)) return;
+    // Alerts sent with Home's old address (until 2026-12-29).
+    if (target.pathname === scope.pathname + 'dashboard/') target.pathname = scope.pathname + 'home/';
     const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const tab = tabs.find(client => client.url.startsWith(scope.href));
     if (tab) { await tab.focus(); await tab.navigate(target.href); } else await self.clients.openWindow(target.href);
